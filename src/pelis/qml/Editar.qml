@@ -297,7 +297,7 @@ Page {
                     validator: RegularExpressionValidator { regularExpression: /\d{0,4}/ }
                 }
                 Rotulo { text: "País" }
-                Campo { id: pais; Layout.fillWidth: true; placeholderText: "Separados por comas" }
+                Campo { id: pais; Layout.fillWidth: true; placeholderText: "Uno, en inglés: Canada" }
                 Rotulo { text: "Género" }
                 Campo { id: genero; Layout.fillWidth: true; placeholderText: "Separados por comas" }
                 Rotulo { text: "Dirección" }

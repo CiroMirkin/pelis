@@ -10,9 +10,9 @@ from .omdb import ErrorRed
 
 
 def obtener(datos_omdb, tmdb, idiomas):
-    """Respuesta de OMDb -> metadatos, con la sinopsis de TMDb en el primer idioma de `idiomas` que tenga.
+    """La sinopsis sale de TMDb en el primer idioma de `idiomas` que tenga y el país es el de origen de TMDb.
 
-    Usa la red (TMDb) y no toca la base. Devuelve (metadatos, aviso); el aviso dice si TMDb no respondió.
+    Usa la red y no toca la base. El aviso dice si TMDb no respondió.
     """
     sinopsis = _texto(datos_omdb.get("Plot"))
     m = {
@@ -20,7 +20,7 @@ def obtener(datos_omdb, tmdb, idiomas):
         "year": _anio(datos_omdb.get("Year")),
         "sinopsis": sinopsis,
         "sinopsis_idioma": "en" if sinopsis else None,
-        "pais": _texto(datos_omdb.get("Country")),
+        "pais": primer_pais(datos_omdb.get("Country")),
         "genero": _texto(datos_omdb.get("Genre")),
         "director": _lista(datos_omdb.get("Director")),
         "elenco": _lista(datos_omdb.get("Actors")),
@@ -31,11 +31,22 @@ def obtener(datos_omdb, tmdb, idiomas):
         return m, ""
     try:
         texto, idioma = tmdb.sinopsis(m["imdb_id"], list(idiomas))
+        pais = tmdb.pais(m["imdb_id"])
     except ErrorRed as e:
-        return m, f"TMDb no respondió ({e}); sinopsis en inglés."
+        return m, aviso_tmdb_caido(e)
     if texto:
         m["sinopsis"], m["sinopsis_idioma"] = texto, idioma
+    m["pais"] = pais or m["pais"]
     return m, ""
+
+
+def aviso_tmdb_caido(error):
+    return f"TMDb no respondió ({error}); sinopsis en inglés y país de OMDb."
+
+
+def primer_pais(paises):
+    """OMDb da todos los países de una coproducción ("Canada, USA") y el primero es el principal."""
+    return next(iter(_lista(paises)), None)
 
 
 def _lista(valor):

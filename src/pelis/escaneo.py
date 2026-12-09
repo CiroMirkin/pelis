@@ -86,6 +86,9 @@ class Escaneo:
                         self._metadatos(fila["id"], carpeta)
             self.conn.commit()
 
+        # Sin OMDb es la importación sin red al abrir la app y recortar ahí impediría recalcular con TMDb
+        if self.omdb is not None:
+            self._recalcular_paises()
         self._sincronizar_archivos()
         if not self.marcar_faltantes:
             return self.informe
@@ -107,6 +110,23 @@ class Escaneo:
         video_path = f"{carpeta.name}/{videos[0].name}"
         if video_path != fila["video_path"]:
             db.cambiar_video(self.conn, fila["id"], video_path)
+
+    def _recalcular_paises(self):
+        for pelicula_id in db.con_varios_paises(self.conn):
+            p = db.pelicula(self.conn, pelicula_id)
+            pais = None
+            # Con TMDb caído quedan con varios países porque recortadas al primero de OMDb ya no se recalcularían
+            if self.tmdb is not None:
+                if self.tmdb_caido:
+                    return
+                try:
+                    pais = self.tmdb.pais(p["omdb_id"])
+                except ErrorRed as e:
+                    self.tmdb_caido = True
+                    self.informe.aviso_tmdb = metadatos.aviso_tmdb_caido(e)
+                    return
+            db.fijar_pais(self.conn, pelicula_id, pais or metadatos.primer_pais(p["pais"]))
+            self.conn.commit()
 
     def _sincronizar_archivos(self):
         invalidos, sin_escribir = metadatos.sincronizar(self.conn, self.biblioteca)

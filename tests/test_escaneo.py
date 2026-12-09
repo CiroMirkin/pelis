@@ -315,8 +315,9 @@ def test_importar_sin_red_no_marca_faltantes(biblioteca, conn):
 # --- sinopsis en español (TMDb) ---
 
 class TmdbFalso:
-    def __init__(self, sinopsis=None, caido=False):
+    def __init__(self, sinopsis=None, caido=False, paises=None):
         self.sinopsis_por_id = sinopsis or {}
+        self.paises_por_id = paises or {}
         self.caido = caido
         self.consultas = []
 
@@ -325,6 +326,12 @@ class TmdbFalso:
         if self.caido:
             raise ErrorRed("sin red")
         return self.sinopsis_por_id.get(imdb_id, (None, None))
+
+    def pais(self, imdb_id):
+        self.consultas.append(imdb_id)
+        if self.caido:
+            raise ErrorRed("sin red")
+        return self.paises_por_id.get(imdb_id)
 
 
 def test_sinopsis_en_espanol_de_tmdb(biblioteca, conn):
@@ -370,3 +377,53 @@ def test_pelis_json_con_imdb_id_corto_es_invalido(biblioteca, conn, imdb_id):
     (c / "pelis.json").write_text(f'{{"imdb_id": "{imdb_id}"}}', encoding="utf-8")
     informe = escanear(conn, biblioteca, OmdbFalso({("Alien", 1979): DATOS_ALIEN}))
     assert [carpeta for carpeta, _ in informe.archivos_invalidos] == ["Alien (1979)"]
+
+
+# --- un solo país por peli ---
+
+def con_paises_de_una_version_vieja(conn, pais, origen="omdb"):
+    """Peli ya encontrada que una versión anterior guardó con todos los países de OMDb."""
+    conn.execute("UPDATE peliculas SET pais = ?, metadatos_origen = ? WHERE id = 1", (pais, origen))
+    conn.commit()
+
+
+def test_escaneo_con_red_deja_un_solo_pais_el_de_origen_de_tmdb(biblioteca, conn):
+    c = carpeta(biblioteca, "Alien (1979)", "Alien.mp4")
+    escanear(conn, biblioteca, OmdbFalso({("Alien", 1979): DATOS_ALIEN}))
+    con_paises_de_una_version_vieja(conn, "UK, USA")
+    escanear(conn, biblioteca, OmdbFalso(), tmdb=TmdbFalso(paises={"tt0078748": "United States of America"}))
+    assert db.pelicula(conn, 1)["pais"] == "United States of America"
+    assert leer_json(c)["pais"] == "United States of America"
+
+
+def test_escaneo_sin_clave_de_tmdb_deja_el_primer_pais(biblioteca, conn):
+    carpeta(biblioteca, "Alien (1979)", "Alien.mp4")
+    escanear(conn, biblioteca, OmdbFalso({("Alien", 1979): DATOS_ALIEN}))
+    con_paises_de_una_version_vieja(conn, "UK, USA")
+    escanear(conn, biblioteca, OmdbFalso())
+    assert db.pelicula(conn, 1)["pais"] == "UK"
+
+
+def test_paises_cargados_a_mano_no_se_recalculan(biblioteca, conn):
+    carpeta(biblioteca, "Alien (1979)", "Alien.mp4")
+    escanear(conn, biblioteca, OmdbFalso({("Alien", 1979): DATOS_ALIEN}))
+    con_paises_de_una_version_vieja(conn, "UK, USA", origen="manual")
+    escanear(conn, biblioteca, OmdbFalso(), tmdb=TmdbFalso(paises={"tt0078748": "United States of America"}))
+    assert db.pelicula(conn, 1)["pais"] == "UK, USA"
+
+
+def test_abrir_la_app_sin_red_no_recorta_los_paises(biblioteca, conn):
+    carpeta(biblioteca, "Alien (1979)", "Alien.mp4")
+    escanear(conn, biblioteca, OmdbFalso({("Alien", 1979): DATOS_ALIEN}))
+    con_paises_de_una_version_vieja(conn, "UK, USA")
+    importar_sin_red(conn, biblioteca)
+    assert db.pelicula(conn, 1)["pais"] == "UK, USA"
+
+
+def test_con_tmdb_caido_los_paises_quedan_para_el_proximo_escaneo(biblioteca, conn):
+    carpeta(biblioteca, "Alien (1979)", "Alien.mp4")
+    escanear(conn, biblioteca, OmdbFalso({("Alien", 1979): DATOS_ALIEN}))
+    con_paises_de_una_version_vieja(conn, "UK, USA")
+    informe = escanear(conn, biblioteca, OmdbFalso(), tmdb=TmdbFalso(caido=True))
+    assert db.pelicula(conn, 1)["pais"] == "UK, USA"
+    assert informe.aviso_tmdb

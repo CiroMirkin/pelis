@@ -305,7 +305,7 @@ Page {
                 }
                 Flow {
                     id: meta
-                    readonly property var paises: Paises.separar(pagina.p.pais)
+                    readonly property var paises: Paises.separar(pagina.p.pais).slice(0, 1)  // Solo la nacionalidad aunque una edición a mano traiga varios países
                     Layout.fillWidth: true
                     spacing: Tema.px(10)
                     Meta {

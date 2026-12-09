@@ -88,6 +88,20 @@ def fijar_metadatos(conn, pelicula_id, titulo, year, imdb_id=None, sinopsis=None
     _fijar_personas(conn, pelicula_id, directores, actores)
 
 
+def con_varios_paises(conn):
+    """La coma marca las que una versión anterior guardó con todos los países de OMDb.
+
+    Las cargadas a mano no cuentan porque esos países los eligió el usuario.
+    """
+    return [r["id"] for r in conn.execute(
+        """SELECT id FROM peliculas
+           WHERE omdb_id IS NOT NULL AND metadatos_origen != 'manual' AND pais LIKE '%,%'""")]
+
+
+def fijar_pais(conn, pelicula_id, pais):
+    conn.execute("UPDATE peliculas SET pais = ? WHERE id = ?", (pais, pelicula_id))
+
+
 def completar_extras(conn, pelicula_id, sinopsis_idioma, poster_url):
     """Campos que antes solo vivían en pelis.json; no pisa lo que la base ya tiene."""
     conn.execute(

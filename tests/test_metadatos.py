@@ -164,13 +164,19 @@ def test_sincronizar_toma_idioma_y_poster_url_del_archivo_si_la_base_no_los_tien
 # --- obtener ---
 
 class TmdbFalso:
-    def __init__(self, caido=False):
+    def __init__(self, caido=False, pais=None):
         self.caido = caido
+        self.pais_de_origen = pais
 
     def sinopsis(self, imdb_id, idiomas):
         if self.caido:
             raise ErrorRed("sin red")
         return "En el espacio nadie...", "es-MX"
+
+    def pais(self, imdb_id):
+        if self.caido:
+            raise ErrorRed("sin red")
+        return self.pais_de_origen
 
 
 def test_obtener_mapea_omdb_y_toma_la_sinopsis_de_tmdb():
@@ -182,4 +188,24 @@ def test_obtener_mapea_omdb_y_toma_la_sinopsis_de_tmdb():
 def test_obtener_con_tmdb_caido_deja_la_sinopsis_de_omdb_y_avisa():
     m, aviso = metadatos.obtener(DATOS_ALIEN, TmdbFalso(caido=True), ["es-MX"])
     assert (m["sinopsis"], m["sinopsis_idioma"]) == ("En el espacio...", "en")
-    assert aviso == "TMDb no respondió (sin red); sinopsis en inglés."
+    assert aviso == "TMDb no respondió (sin red); sinopsis en inglés y país de OMDb."
+
+
+def test_coproduccion_toma_el_pais_de_origen_de_tmdb():
+    m, _ = metadatos.obtener(DATOS_ALIEN, TmdbFalso(pais="United States of America"), ["es-MX"])
+    assert m["pais"] == "United States of America"
+
+
+def test_sin_tmdb_el_pais_es_el_primero_de_omdb():
+    m, _ = metadatos.obtener(DATOS_ALIEN, None, ["es-MX"])
+    assert m["pais"] == "UK"
+
+
+def test_sin_pais_en_tmdb_queda_el_primero_de_omdb():
+    m, _ = metadatos.obtener(DATOS_ALIEN, TmdbFalso(), ["es-MX"])
+    assert m["pais"] == "UK"
+
+
+def test_con_tmdb_caido_queda_el_primer_pais_de_omdb():
+    m, _ = metadatos.obtener(DATOS_ALIEN, TmdbFalso(caido=True, pais="United States of America"), ["es-MX"])
+    assert m["pais"] == "UK"

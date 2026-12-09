@@ -1,4 +1,5 @@
 import pytest
+import requests
 
 from pelis.omdb import ErrorRed
 from pelis.tmdb import Tmdb
@@ -43,3 +44,80 @@ def test_la_clave_se_envia_en_la_consulta():
     tmdb = tmdb_con(200)
     tmdb.clave_valida()
     assert tmdb.sesion.pedidos[0]["api_key"] == "k1"
+
+
+# --- país de origen ---
+
+class RespuestaJson:
+    def __init__(self, datos):
+        self.datos = datos
+
+    def raise_for_status(self):
+        pass
+
+    def json(self):
+        return self.datos
+
+
+class SesionPorUrl:
+    """Responde según la URL pedida y una URL sin respuesta es un error de red."""
+
+    def __init__(self, respuestas):
+        self.respuestas = respuestas
+
+    def get(self, url, params, timeout):
+        if url not in self.respuestas:
+            raise requests.ConnectionError("sin red")
+        return RespuestaJson(self.respuestas[url])
+
+
+FIND_VIDEODROME = "https://api.themoviedb.org/3/find/tt0086541"
+PELI_VIDEODROME = "https://api.themoviedb.org/3/movie/837"
+
+
+def tmdb_respondiendo(respuestas):
+    tmdb = Tmdb("k1")
+    tmdb.sesion = SesionPorUrl(respuestas)
+    return tmdb
+
+
+def test_pais_es_el_de_origen_aunque_haya_varios_de_produccion():
+    tmdb = tmdb_respondiendo({
+        FIND_VIDEODROME: {"movie_results": [{"id": 837}]},
+        PELI_VIDEODROME: {"origin_country": ["CA"], "production_countries": [
+            {"iso_3166_1": "US", "name": "United States of America"}, {"iso_3166_1": "CA", "name": "Canada"}]},
+    })
+    assert tmdb.pais("tt0086541") == "Canada"
+
+
+def test_pais_de_origen_que_no_figura_en_produccion_cae_al_primero_de_produccion():
+    tmdb = tmdb_respondiendo({
+        FIND_VIDEODROME: {"movie_results": [{"id": 837}]},
+        PELI_VIDEODROME: {"origin_country": ["XX"], "production_countries": [{"iso_3166_1": "CA", "name": "Canada"}]},
+    })
+    assert tmdb.pais("tt0086541") == "Canada"
+
+
+def test_sin_pais_de_origen_usa_el_primero_de_produccion():
+    tmdb = tmdb_respondiendo({
+        FIND_VIDEODROME: {"movie_results": [{"id": 837}]},
+        PELI_VIDEODROME: {"production_countries": [{"iso_3166_1": "CA", "name": "Canada"}]},
+    })
+    assert tmdb.pais("tt0086541") == "Canada"
+
+
+def test_peli_que_tmdb_no_tiene_no_tiene_pais():
+    assert tmdb_respondiendo({FIND_VIDEODROME: {"movie_results": []}}).pais("tt0086541") is None
+
+
+def test_peli_sin_paises_en_tmdb_no_tiene_pais():
+    tmdb = tmdb_respondiendo({
+        FIND_VIDEODROME: {"movie_results": [{"id": 837}]},
+        PELI_VIDEODROME: {"origin_country": [], "production_countries": []},
+    })
+    assert tmdb.pais("tt0086541") is None
+
+
+def test_pais_sin_red_es_error_de_red():
+    with pytest.raises(ErrorRed):
+        tmdb_respondiendo({}).pais("tt0086541")
