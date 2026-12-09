@@ -44,6 +44,8 @@ class ModeloCatalogo(QAbstractListModel):
     periodoChanged = Signal()
     duracionesChanged = Signal()
     duracionChanged = Signal()
+    paisesChanged = Signal()
+    paisChanged = Signal()
     vistasChanged = Signal()
     incompletasChanged = Signal()
 
@@ -58,6 +60,8 @@ class ModeloCatalogo(QAbstractListModel):
         self._periodos = []
         self._duracion = ""  # "" = todas, "2" = las de 2 h
         self._duraciones = []
+        self._pais = ""  # "" = todos
+        self._paises = []
         self._solo_incompletas = False
 
     def recargar(self, filas, biblioteca, discos=()):
@@ -85,6 +89,13 @@ class ModeloCatalogo(QAbstractListModel):
         if self._duracion and self._duracion not in [o["clave"] for o in opciones]:
             self._duracion = ""
             self.duracionChanged.emit()
+        opciones = [{"clave": p, "etiqueta": p} for p in sorted({f["_pais"] for f in self._todas if f["_pais"]})]
+        if opciones != self._paises:
+            self._paises = opciones
+            self.paisesChanged.emit()
+        if self._pais and self._pais not in [o["clave"] for o in opciones]:
+            self._pais = ""
+            self.paisChanged.emit()
         self._aplicar()
 
     @staticmethod
@@ -96,6 +107,7 @@ class ModeloCatalogo(QAbstractListModel):
                 "_busqueda": normalizar(f"{f['titulo']} | {f['personas'] or ''}"),
                 "_incompleta": es_incompleta(f, biblioteca),
                 "_horas": horas(f["duracion_ms"]),
+                "_pais": metadatos.primer_pais(f["pais"]),
             }
             for f in filas
         ]
@@ -115,6 +127,14 @@ class ModeloCatalogo(QAbstractListModel):
     @Property(str, notify=duracionChanged)
     def duracion(self):
         return self._duracion
+
+    @Property(list, notify=paisesChanged)
+    def paises(self):
+        return self._paises
+
+    @Property(str, notify=paisChanged)
+    def pais(self):
+        return self._pais
 
     @Property(str, notify=vistasChanged)
     def vistas(self):
@@ -141,6 +161,15 @@ class ModeloCatalogo(QAbstractListModel):
             self._duracion = clave
             self.duracionChanged.emit()
             # Pedir una duración nueva suelta el filtro de vistas igual que la época
+            if clave:
+                self._poner_vistas("todas")
+        self._aplicar()
+
+    @Slot(str)
+    def filtrarPais(self, clave):
+        if clave != self._pais:
+            self._pais = clave
+            self.paisChanged.emit()
             if clave:
                 self._poner_vistas("todas")
         self._aplicar()
@@ -184,6 +213,7 @@ class ModeloCatalogo(QAbstractListModel):
             if (vista is None or f["vista"] == vista)
             and en_periodo(f["anio"], self._periodo)
             and (not self._duracion or str(f["_horas"]) == self._duracion)
+            and (not self._pais or f["_pais"] == self._pais)
             and (not self._solo_incompletas or f["_incompleta"])
             and all(p in f["_busqueda"] for p in self._palabras)
         ]

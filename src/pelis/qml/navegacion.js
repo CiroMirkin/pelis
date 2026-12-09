@@ -22,3 +22,9 @@ function abrirPersona(pila, nombre) {
 function abrirPelicula(pila, id) {
     return pila.push("Detalle.qml", { peliculaId: id })
 }
+
+function abrirPais(pila, pais) {
+    const catalogo = pila.get(0)
+    pila.pop(catalogo)
+    catalogo.filtrarPorPais(pais)
+}

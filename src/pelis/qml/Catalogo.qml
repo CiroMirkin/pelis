@@ -17,6 +17,7 @@ Page {
     // La recomendación (botón y franja) solo se ofrece con el catálogo sin buscar ni filtrar
     readonly property bool sinFiltros: filtro === "" && puente.catalogo.vistas !== "vistas"
                                        && puente.catalogo.periodo === "" && puente.catalogo.duracion === ""
+                                       && puente.catalogo.pais === ""
                                        && !puente.catalogo.soloIncompletas
 
     function filtrarVistas(cuales) { puente.catalogo.filtrarVistas(cuales) }
@@ -72,6 +73,12 @@ Page {
         espera.stop()
         filtro = texto.trim()
         puente.catalogo.filtrar(filtro)
+    }
+
+    // La bandera del detalle trae acá y la búsqueda se limpia para que no esconda las de ese país
+    function filtrarPorPais(pais) {
+        limpiarBusqueda()
+        puente.catalogo.filtrarPais(pais)
     }
 
     function limpiarBusqueda() {
@@ -207,6 +214,15 @@ Page {
                 periodos: puente.catalogo.duraciones
                 periodo: puente.catalogo.duracion
                 onElegido: (clave) => puente.catalogo.filtrarDuracion(clave)
+            }
+            SelectorFiltro {
+                id: selectorPais
+                visible: periodos.length > 1
+                Layout.preferredHeight: Tema.px(38)
+                rotulo: "País"
+                periodos: puente.catalogo.paises
+                periodo: puente.catalogo.pais
+                onElegido: (clave) => puente.catalogo.filtrarPais(clave)
             }
             Boton {
                 visible: puente.puedeRecomendar && pagina.sinFiltros
@@ -462,11 +478,12 @@ Page {
               : puente.catalogo.soloIncompletas
                 ? "No hay películas sin datos o sin portada"
                   + (pagina.vistas !== "todas" || puente.catalogo.periodo !== "" || puente.catalogo.duracion !== ""
-                     ? " con estos filtros." : ".")
-              : puente.catalogo.periodo !== "" || puente.catalogo.duracion !== ""
+                     || puente.catalogo.pais !== "" ? " con estos filtros." : ".")
+              : puente.catalogo.periodo !== "" || puente.catalogo.duracion !== "" || puente.catalogo.pais !== ""
                 ? "No hay películas " + (pagina.vistas === "vistas" ? "vistas " : pagina.vistas === "noVistas" ? "sin ver " : "")
                   + [puente.catalogo.periodo !== "" ? "de " + selectorEpoca.etiqueta(puente.catalogo.periodo).toLowerCase() : "",
-                     puente.catalogo.duracion !== "" ? "de " + selectorDuracion.etiqueta(puente.catalogo.duracion) : ""]
+                     puente.catalogo.duracion !== "" ? "de " + selectorDuracion.etiqueta(puente.catalogo.duracion) : "",
+                     puente.catalogo.pais !== "" ? "de " + selectorPais.etiqueta(puente.catalogo.pais) : ""]
                     .filter(x => x).join(" y ") + "."
               : pagina.vistas === "vistas" ? "Todavía no marcaste ninguna película como vista."
               : pagina.vistas === "noVistas" ? "Ya viste todas las películas."

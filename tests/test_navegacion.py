@@ -70,3 +70,12 @@ def test_retroceso_vuelve_en_todas_las_pantallas_que_vuelven_con_esc():
     for nombre in ("Detalle", "Persona", "Editar", "Faltantes", "Visor", "Reproductor"):
         fuente = (QML / f"{nombre}.qml").read_text(encoding="utf-8")
         assert '"Backspace"' in fuente, nombre
+
+
+def test_la_bandera_vuelve_al_catalogo_filtrado_por_ese_pais():
+    assert ruta("""
+        catalogo.filtrarPorPais = (pais) => { catalogo.nombre = "Catálogo de " + pais }
+        const pila = new Pila([catalogo, pelicula(1), persona("David Cronenberg"), pelicula(2)])
+        abrirPais(pila, "Canada")
+        pila.ruta()
+    """) == "Catálogo de Canada"

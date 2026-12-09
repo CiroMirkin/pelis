@@ -1,6 +1,6 @@
 .pragma library
 
-// Nombre de país tal como lo da OMDb → código ISO 3166-1 alfa-2 (el nombre del SVG en banderas/).
+// El nombre de país en inglés que dan OMDb o TMDb se convierte en el código ISO 3166-1 alfa-2 que nombra al SVG en banderas/.
 // OMDb usa nombres en inglés y a veces históricos; los que ya no existen van al país que los sucedió.
 const CODIGOS = {
     "afghanistan": "af", "albania": "al", "algeria": "dz", "andorra": "ad", "angola": "ao",
@@ -59,7 +59,7 @@ const CODIGOS = {
     "viet nam": "vn", "yemen": "ye", "zambia": "zm", "zimbabwe": "zw"
 }
 
-// "Italy, France" → [{nombre: "Italy", codigo: "it"}, {nombre: "France", codigo: "fr"}].
+// "Italy, France" se convierte en [{nombre: "Italy", codigo: "it"}, {nombre: "France", codigo: "fr"}].
 // Sin mapear, codigo queda "" y el país se muestra solo como texto.
 function separar(pais) {
     return (pais || "").split(",").map(x => x.trim()).filter(x => x)

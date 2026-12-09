@@ -329,8 +329,9 @@ Page {
                                 sourceSize: Qt.size(Tema.px(20), Tema.px(15))
                             }
                             Meta { id: nombrePais; visible: !pais.conBandera; text: modelData.nombre }
-                            HoverHandler { id: sobrePais; enabled: pais.conBandera }
-                            ToolTip.visible: sobrePais.hovered
+                            HoverHandler { id: sobrePais; cursorShape: Qt.PointingHandCursor }
+                            TapHandler { onTapped: Navegacion.abrirPais(pagina.StackView.view, modelData.nombre) }
+                            ToolTip.visible: sobrePais.hovered && pais.conBandera
                             ToolTip.text: modelData.nombre
                             ToolTip.delay: 300
                         }

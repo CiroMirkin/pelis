@@ -210,7 +210,7 @@ def cambiar_estado(conn, pelicula_id, estado):
 
 def catalogo(conn):
     return conn.execute(
-        """SELECT p.id, p.titulo, p.year, p.watched, p.progreso_ms, p.duracion_ms, p.omdb_estado, po.path AS poster,
+        """SELECT p.id, p.titulo, p.year, p.watched, p.progreso_ms, p.duracion_ms, p.omdb_estado, p.pais, po.path AS poster,
                   (SELECT group_concat(pe.nombre, ' | ') FROM pelicula_personas pp
                    JOIN personas pe ON pe.id = pp.persona_id WHERE pp.pelicula_id = p.id) AS personas
            FROM peliculas p LEFT JOIN posters po ON po.id = p.poster_actual_id

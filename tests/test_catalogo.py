@@ -308,3 +308,54 @@ def test_avisa_a_la_barra_cuando_aparecen_o_cambian_las_duraciones():
     db.guardar_duracion(conn, 1, 170 * MIN)
     modelo.recargar(db.catalogo(conn), Path("."))
     assert avisos == [("elegida", "2"), ("opciones", ["2", "3"])]
+
+
+# --- país ---
+
+def con_paises(*peliculas):
+    """peliculas: (titulo, pais)"""
+    conn = db.conectar(":memory:")
+    for titulo, pais in peliculas:
+        pelicula_id = db.insertar_pelicula(conn, titulo, 1985, titulo, f"{titulo}/{titulo}.mkv")
+        conn.execute("UPDATE peliculas SET pais = ? WHERE id = ?", (pais, pelicula_id))
+    modelo = ModeloCatalogo(anio_actual=2026)
+    modelo.recargar(db.catalogo(conn), Path("."))
+    return modelo, conn
+
+
+def test_el_filtro_de_pais_ofrece_los_paises_presentes_en_orden_alfabetico():
+    modelo, _ = con_paises(("Videodrome", "Canada"), ("Brazil", "United Kingdom"), ("Scanners", "Canada"),
+                           ("Sin datos", None))
+    assert modelo.paises == [{"clave": "Canada", "etiqueta": "Canada"},
+                             {"clave": "United Kingdom", "etiqueta": "United Kingdom"}]
+
+
+def test_filtrar_por_pais_deja_las_de_ese_pais():
+    modelo, _ = con_paises(("Videodrome", "Canada"), ("Brazil", "United Kingdom"), ("Scanners", "Canada"))
+    modelo.filtrarPais("Canada")
+    assert titulos(modelo) == ["Scanners", "Videodrome"]
+    modelo.filtrarPais("")
+    assert titulos(modelo) == ["Brazil", "Scanners", "Videodrome"]
+
+
+def test_una_carga_a_mano_con_varios_paises_cuenta_solo_por_el_primero():
+    modelo, _ = con_paises(("Alien", "UK, USA"), ("Tiburón", "USA"))
+    assert [p["clave"] for p in modelo.paises] == ["UK", "USA"]
+    modelo.filtrarPais("USA")
+    assert titulos(modelo) == ["Tiburón"]
+
+
+def test_elegir_un_pais_suelta_el_filtro_de_vistas():
+    modelo, _ = con_paises(("Videodrome", "Canada"), ("Brazil", "United Kingdom"))
+    modelo.filtrarVistas("vistas")
+    modelo.filtrarPais("Canada")
+    assert modelo.vistas == "todas"
+
+
+def test_pais_elegido_que_desaparece_vuelve_a_todos():
+    modelo, conn = con_paises(("Videodrome", "Canada"), ("Brazil", "United Kingdom"))
+    modelo.filtrarPais("Canada")
+    db.cambiar_estado(conn, 1, "faltante")
+    modelo.recargar(db.catalogo(conn), Path("."))
+    assert modelo.pais == ""
+    assert titulos(modelo) == ["Brazil"]
