@@ -5,6 +5,7 @@ Detalle 1.0 Detalle.qml
 Reproductor 1.0 Reproductor.qml
 DialogoEscaneo 1.0 DialogoEscaneo.qml
 SelectorFiltro 1.0 SelectorFiltro.qml
+SelectorPais 1.0 SelectorPais.qml
 EtiquetaVista 1.0 EtiquetaVista.qml
 Campo 1.0 Campo.qml
 Editar 1.0 Editar.qml

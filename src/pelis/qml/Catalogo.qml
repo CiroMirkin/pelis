@@ -215,13 +215,11 @@ Page {
                 periodo: puente.catalogo.duracion
                 onElegido: (clave) => puente.catalogo.filtrarDuracion(clave)
             }
-            SelectorFiltro {
-                id: selectorPais
-                visible: periodos.length > 1
+            SelectorPais {
+                visible: paises.length > 1
                 Layout.preferredHeight: Tema.px(38)
-                rotulo: "País"
-                periodos: puente.catalogo.paises
-                periodo: puente.catalogo.pais
+                paises: puente.catalogo.paises
+                pais: puente.catalogo.pais
                 onElegido: (clave) => puente.catalogo.filtrarPais(clave)
             }
             Boton {
@@ -483,7 +481,7 @@ Page {
                 ? "No hay películas " + (pagina.vistas === "vistas" ? "vistas " : pagina.vistas === "noVistas" ? "sin ver " : "")
                   + [puente.catalogo.periodo !== "" ? "de " + selectorEpoca.etiqueta(puente.catalogo.periodo).toLowerCase() : "",
                      puente.catalogo.duracion !== "" ? "de " + selectorDuracion.etiqueta(puente.catalogo.duracion) : "",
-                     puente.catalogo.pais !== "" ? "de " + selectorPais.etiqueta(puente.catalogo.pais) : ""]
+                     puente.catalogo.pais !== "" ? "de " + puente.catalogo.pais : ""]
                     .filter(x => x).join(" y ") + "."
               : pagina.vistas === "vistas" ? "Todavía no marcaste ninguna película como vista."
               : pagina.vistas === "noVistas" ? "Ya viste todas las películas."

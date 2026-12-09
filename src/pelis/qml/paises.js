@@ -63,5 +63,9 @@ const CODIGOS = {
 // Sin mapear, codigo queda "" y el país se muestra solo como texto.
 function separar(pais) {
     return (pais || "").split(",").map(x => x.trim()).filter(x => x)
-        .map(x => ({ nombre: x, codigo: CODIGOS[x.toLowerCase()] || "" }))
+        .map(x => ({ nombre: x, codigo: codigo(x) }))
+}
+
+function codigo(nombre) {
+    return CODIGOS[(nombre || "").toLowerCase()] || ""
 }
