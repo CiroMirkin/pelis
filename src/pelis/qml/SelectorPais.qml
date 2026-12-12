@@ -98,6 +98,8 @@ AbstractButton {
     Popup {
         id: lista
         y: selector.height + Tema.px(6)
+        // Con margen, Qt corre la cuadrícula hacia la izquierda si no entra a la derecha de la ventana
+        margins: Tema.px(6)
         width: selector.columnas * selector.celda + leftPadding + rightPadding
         height: Math.min(todos.height + grilla.contentHeight + topPadding + bottomPadding, Tema.px(380))
         padding: Tema.px(6)
