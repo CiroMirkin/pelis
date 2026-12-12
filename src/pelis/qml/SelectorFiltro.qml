@@ -71,6 +71,7 @@ AbstractButton {
         padding: Tema.px(6)
         closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutsideParent
         onOpened: {
+            opciones.arribaEnBorde = false
             opciones.currentIndex = Math.max(0, selector.todas.findIndex(o => o.clave === selector.periodo))
             opciones.positionViewAtIndex(opciones.currentIndex, ListView.Contain)
             opciones.forceActiveFocus()
@@ -92,6 +93,15 @@ AbstractButton {
             ScrollBar.vertical: ScrollBar {}
             Keys.onReturnPressed: elegir(currentIndex)
             Keys.onEnterPressed: elegir(currentIndex)
+            Keys.onEscapePressed: lista.close()
+            // En la primera opción, la primera ↑ avisa y la segunda cierra
+            property bool arribaEnBorde: false
+            onCurrentIndexChanged: arribaEnBorde = false
+            Keys.onUpPressed: {
+                if (currentIndex > 0) decrementCurrentIndex()
+                else if (arribaEnBorde) lista.close()
+                else arribaEnBorde = true
+            }
 
             function elegir(i) {
                 selector.elegido(selector.todas[i].clave)

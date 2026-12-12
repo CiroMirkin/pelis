@@ -10,6 +10,9 @@ MenuItem {
     opacity: enabled ? 1 : 0.4
     leftPadding: Tema.px(12)
     rightPadding: Tema.px(16)
+    // Sin esto, las flechas del menú también se detienen en las opciones ocultas
+    focusPolicy: visible ? Qt.StrongFocus : Qt.NoFocus
+    Keys.onUpPressed: (event) => event.accepted = opcion.menu ? opcion.menu.arriba(opcion) : false
     contentItem: Row {
         spacing: Tema.px(10)
         Image {

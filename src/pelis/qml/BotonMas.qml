@@ -30,6 +30,22 @@ Boton {
         y: mas.height + Tema.px(6)
         padding: Tema.px(6)
         onClosed: mas.forceActiveFocus()
+        // En la primera opción, la primera ↑ avisa y la segunda cierra
+        property bool arribaEnBorde: false
+        onOpened: arribaEnBorde = false
+        onCurrentIndexChanged: arribaEnBorde = false
+        // Lo llama OpcionMenu; devuelve false si la ↑ le toca al menú
+        function arriba(opcion) {
+            let primera = null
+            for (let i = 0; i < count && !primera; i++) {
+                const o = itemAt(i)
+                if (o.visible && o.enabled) primera = o
+            }
+            if (opcion !== primera) return false
+            if (arribaEnBorde) close()
+            else arribaEnBorde = true
+            return true
+        }
         background: Rectangle {
             implicitWidth: Tema.px(260)
             color: Tema.estante

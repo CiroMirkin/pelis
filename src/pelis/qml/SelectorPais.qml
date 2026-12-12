@@ -105,6 +105,7 @@ AbstractButton {
         padding: Tema.px(6)
         closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutsideParent
         onOpened: {
+            grilla.arribaEnBorde = false
             grilla.currentIndex = Math.max(0, selector.paises.findIndex(o => o.clave === selector.pais))
             grilla.positionViewAtIndex(grilla.currentIndex, GridView.Contain)
             grilla.forceActiveFocus()
@@ -172,6 +173,15 @@ AbstractButton {
             Keys.onReturnPressed: lista.elegir(selector.paises[currentIndex].clave)
             Keys.onEnterPressed: lista.elegir(selector.paises[currentIndex].clave)
             Keys.onDeletePressed: lista.elegir("")
+            Keys.onEscapePressed: lista.close()
+            // En la primera fila, la primera ↑ avisa y la segunda cierra
+            property bool arribaEnBorde: false
+            onCurrentIndexChanged: arribaEnBorde = false
+            Keys.onUpPressed: {
+                if (currentIndex >= selector.columnas) moveCurrentIndexUp()
+                else if (arribaEnBorde) lista.close()
+                else arribaEnBorde = true
+            }
 
             delegate: Rectangle {
                 id: celda
