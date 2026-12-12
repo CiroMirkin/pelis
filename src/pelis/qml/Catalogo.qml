@@ -191,12 +191,6 @@ Page {
                     }
                 }
             }
-            Text {
-                text: grilla.count === 1 ? "1 película" : grilla.count + " películas"
-                color: Tema.tenue
-                font.family: Tema.texto
-                font.pixelSize: Tema.px(14)
-            }
             SelectorFiltro {
                 id: selectorEpoca
                 visible: periodos.length > 1
@@ -303,6 +297,23 @@ Page {
                     icono: "actualizar"
                     avisar: puente.hayActualizacion
                     onTriggered: actualizacion.iniciar()
+                }
+                MenuSeparator {
+                    contentItem: Rectangle { implicitHeight: 1; color: Tema.linea }
+                }
+                // Deshabilitado para que la navegación con teclado lo saltee
+                MenuItem {
+                    enabled: false
+                    implicitHeight: Tema.px(32)
+                    leftPadding: Tema.px(12)
+                    contentItem: Text {
+                        text: grilla.count === 1 ? "1 película" : grilla.count + " películas"
+                        color: Tema.tenue
+                        font.family: Tema.texto
+                        font.pixelSize: Tema.px(14)
+                        verticalAlignment: Text.AlignVCenter
+                    }
+                    background: null
                 }
             }
             BotonPantallaCompleta { enBarra: true }
