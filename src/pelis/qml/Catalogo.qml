@@ -119,7 +119,20 @@ Page {
 
         // Todos los controles miden 38; los Boton van con enBarra para dibujarse a la misma altura que el selector de época
         RowLayout {
+            id: barra
             anchors.fill: parent
+            // ← y → pasan al control vecino de la barra, sin salir de ella; el buscador las usa para el cursor
+            Keys.onLeftPressed: moverFoco(false)
+            Keys.onRightPressed: moverFoco(true)
+            function moverFoco(adelante) {
+                const actual = pagina.Window.activeFocusItem
+                const vecino = actual.nextItemInFocusChain(adelante)
+                let ancestro = vecino
+                while (ancestro && ancestro !== barra) ancestro = ancestro.parent
+                // La cadena de foco da la vuelta; en los extremos la barra no se mueve
+                const avanza = vecino.mapToItem(barra, 0, 0).x > actual.mapToItem(barra, 0, 0).x
+                if (ancestro && avanza === adelante) vecino.forceActiveFocus(Qt.TabFocusReason)
+            }
             anchors.leftMargin: Tema.px(40)
             anchors.rightMargin: Tema.px(40)
             spacing: Tema.px(20)
