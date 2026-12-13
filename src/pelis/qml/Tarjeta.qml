@@ -9,7 +9,6 @@ Column {
     property real progreso
     property bool vista
     property bool encendida  // halo del foco
-    property string disco  // etiqueta del disco de donde viene; vacío si es de la compu
     spacing: Tema.px(6)
 
     Item {
@@ -89,22 +88,7 @@ Column {
             font.letterSpacing: 0.5
             color: Tema.tenue
         }
-        // La etiqueta del disco queda centrada entre el año y la marca de vista y el lugar de la marca se reserva aunque no esté para que la etiqueta no cambie de sitio entre tarjetas
-        Text {
-            visible: tarjeta.disco !== ""
-            x: anio.width + Tema.px(10)
-            width: Math.max(0, parent.width - marcaVista.implicitWidth - x - Tema.px(10))
-            anchors.verticalCenter: parent.verticalCenter
-            horizontalAlignment: Text.AlignHCenter
-            text: tarjeta.disco
-            elide: Text.ElideRight
-            font.family: Tema.rotulo
-            font.pixelSize: Tema.px(15)
-            font.letterSpacing: 0.5
-            color: Qt.alpha(Tema.crema, 0.4)
-        }
         Row {
-            id: marcaVista
             visible: tarjeta.vista
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter

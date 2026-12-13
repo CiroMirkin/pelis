@@ -65,10 +65,10 @@ class ModeloCatalogo(QAbstractListModel):
         self._solo_incompletas = False
 
     def recargar(self, filas, biblioteca, discos=()):
-        self._todas = self._tarjetas(filas, biblioteca, 0, "")
+        self._todas = self._tarjetas(filas, biblioteca, 0)
         if discos:
-            for filas_disco, biblioteca_disco, indice, etiqueta in discos:
-                self._todas += self._tarjetas(filas_disco, biblioteca_disco, indice, etiqueta)
+            for filas_disco, biblioteca_disco, indice in discos:
+                self._todas += self._tarjetas(filas_disco, biblioteca_disco, indice)
             # Cada db viene ordenada por separado entonces se ordena de nuevo como lo hace db.catalogo
             self._todas.sort(key=lambda t: (t["vista"], not (t["progreso"] > 0 and not t["vista"]),
                                             t["titulo"].casefold()))
@@ -99,11 +99,10 @@ class ModeloCatalogo(QAbstractListModel):
         self._aplicar()
 
     @staticmethod
-    def _tarjetas(filas, biblioteca, indice, etiqueta):
+    def _tarjetas(filas, biblioteca, indice):
         return [
             {
                 **tarjeta({**dict(f), "id": id_global(indice, f["id"])}, biblioteca),
-                "disco": etiqueta,
                 "_busqueda": normalizar(f"{f['titulo']} | {f['personas'] or ''}"),
                 "_incompleta": es_incompleta(f, biblioteca),
                 "_horas": horas(f["duracion_ms"]),
@@ -381,7 +380,7 @@ class Puente(QObject):
         grupos = []
         for f in self._discos.abiertas.values():
             try:
-                grupos.append(([dict(r) for r in db.catalogo(f.conn)], f.biblioteca, f.indice, f.etiqueta))
+                grupos.append(([dict(r) for r in db.catalogo(f.conn)], f.biblioteca, f.indice))
             except sqlite3.Error as e:  # por un esquema de otra versión o un disco que se fue a mitad de la lectura
                 log.warning("No se pudo leer el catálogo de «%s»: %s", f.etiqueta, e)
         self._catalogo.recargar(filas, self.config.biblioteca or Path(), grupos)
@@ -696,7 +695,7 @@ class Puente(QObject):
                 filas = [{**dict(r), "id": f.global_id(r["id"])} for r in db.peliculas_de_persona(f.conn, nombre)]
             except sqlite3.Error:
                 continue
-            resultado += [{**t, "disco": f.etiqueta} for t in filmografia(filas, f.biblioteca)]
+            resultado += filmografia(filas, f.biblioteca)
         if len(fuentes) > 1:
             resultado.sort(key=lambda t: (not t["anio"], t["anio"], t["titulo"].casefold()))
         return resultado

@@ -465,7 +465,6 @@ Page {
             required property string poster
             required property real progreso
             required property bool vista
-            required property string disco
             readonly property bool encendida: GridView.isCurrentItem && (grilla.activeFocus || zona.containsMouse)
             width: grilla.cellWidth
             height: grilla.cellHeight
@@ -477,7 +476,6 @@ Page {
                 poster: celda.poster
                 progreso: celda.progreso
                 vista: celda.vista
-                disco: celda.disco
                 encendida: celda.encendida
             }
 

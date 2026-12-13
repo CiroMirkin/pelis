@@ -84,7 +84,8 @@ def test_un_disco_con_app_entra_al_catalogo_y_al_sacarlo_desaparece(puente, volu
     volumenes.montados = [(disco, "Disco")]
     puente._sondear()
     t = tarjeta_de(puente, "Alien")
-    assert t["disco"] == "Disco"
+    assert "disco" not in t
+    assert puente.pelicula(t["peliculaId"])["disco"] == "Disco"
     assert separar(t["peliculaId"])[0] == 1
     assert puente.hayDiscos
 
@@ -101,7 +102,7 @@ def test_un_disco_con_pelis_instalada_se_reconoce_al_conectarlo(puente, volumene
     (disco / "pelis-app" / "app" / "pelis.toml").write_text('biblioteca = "../../Peliculas"\n')
     volumenes.montados = [(disco, "Disco")]
     puente._sondear()
-    assert tarjeta_de(puente, "Alien")["disco"] == "Disco"
+    assert puente.pelicula(tarjeta_de(puente, "Alien")["peliculaId"])["disco"] == "Disco"
 
 
 def test_un_volumen_con_pelis_db_en_la_raiz_no_se_detecta_solo(puente, volumenes, tmp_path):
@@ -140,7 +141,7 @@ def test_peli_repetida_en_compu_y_disco_da_dos_tarjetas(puente, volumenes, tmp_p
     puente.conn.commit()
     volumenes.montados = [(crear_disco(tmp_path), "Disco")]
     puente._sondear()
-    assert sorted(f["disco"] for f in puente.catalogo._filas) == ["", "Disco"]
+    assert sorted(separar(f["peliculaId"])[0] for f in puente.catalogo._filas) == [0, 1]
 
 
 def test_esquema_distinto_es_solo_lectura_y_avisa_una_vez(puente, volumenes, tmp_path):
@@ -304,7 +305,9 @@ def test_la_filmografia_incluye_las_pelis_del_disco(puente, volumenes, tmp_path)
     volumenes.montados = [(disco, "Disco")]
     puente._sondear()
     peliculas = puente.peliculasDe("Ridley Scott")
-    assert [(p["titulo"], p["disco"]) for p in peliculas] == [("Alien", "Disco")]
+    assert [p["titulo"] for p in peliculas] == ["Alien"]
+    assert "disco" not in peliculas[0]
+    assert puente.pelicula(peliculas[0]["peliculaId"])["disco"] == "Disco"
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="Windows no deja renombrar una db abierta, que es como se simula sacar el disco")
@@ -458,7 +461,7 @@ def test_un_disco_agregado_a_mano_muestra_la_etiqueta_de_su_volumen(puente, volu
     disco = crear_disco(tmp_path)
     volumenes.montados = [(tmp_path, "Mi volumen")]
     puente.agregarDisco(str(disco))
-    assert tarjeta_de(puente, "Alien")["disco"] == "Mi volumen"
+    assert puente.pelicula(tarjeta_de(puente, "Alien")["peliculaId"])["disco"] == "Mi volumen"
 
 
 def test_un_disco_que_no_se_puede_leer_no_rompe_el_catalogo_de_la_compu(puente, volumenes, tmp_path):

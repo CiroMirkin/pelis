@@ -7,7 +7,7 @@ HORA_MS = 3_600_000
 MARGEN_HORA_MS = 35 * 60_000  # Hasta 1:35 cuenta como 1 h y 1:36 ya es 2 h
 MAX_HORAS = 3  # lo más largo también entra en la última opción
 
-CLAVES_TARJETA = ("peliculaId", "titulo", "anio", "poster", "progreso", "vista", "disco")
+CLAVES_TARJETA = ("peliculaId", "titulo", "anio", "poster", "progreso", "vista")
 
 
 def periodos(anios, anio_actual):
