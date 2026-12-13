@@ -628,7 +628,7 @@ class Puente(QObject):
             "titulo": p["titulo"],
             "anio": p["year"] or 0,
             "sinopsis": p["sinopsis"] or "",
-            "pais": p["pais"] or "",
+            "pais": metadatos.primer_pais(p["pais"]) or "",
             "genero": p["genero"] or "",
             "directores": [{"nombre": n, "otras": o} for n, o in db.personas_de(fuente.conn, local, "director")],
             "actores": [{"nombre": n, "otras": o} for n, o in db.personas_de(fuente.conn, local, "actor")],

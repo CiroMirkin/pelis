@@ -537,3 +537,9 @@ def test_al_terminar_la_tanda_el_filtro_ofrece_la_duracion_medida(puente, monkey
     medidor_falso(puente, monkeypatch)
     puente.medirPendientes()
     assert [d["clave"] for d in puente.catalogo.duraciones] == ["1", "2"]
+
+
+def test_el_detalle_muestra_hong_kong_sar_china_como_hong_kong(puente):
+    p = pelicula(puente, "In the Mood for Love")
+    puente.conn.execute("UPDATE peliculas SET pais = 'Hong Kong SAR China' WHERE id = ?", (p,))
+    assert puente.pelicula(p)["pais"] == "Hong Kong"

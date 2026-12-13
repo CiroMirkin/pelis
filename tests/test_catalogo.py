@@ -345,6 +345,13 @@ def test_una_carga_a_mano_con_varios_paises_cuenta_solo_por_el_primero():
     assert titulos(modelo) == ["Tiburón"]
 
 
+def test_hong_kong_sar_china_y_hong_kong_son_el_mismo_pais_en_el_filtro():
+    modelo, _ = con_paises(("Happy Together", "Hong Kong SAR China"), ("Chungking Express", "Hong Kong"))
+    assert modelo.paises == [{"clave": "Hong Kong", "etiqueta": "Hong Kong"}]
+    modelo.filtrarPais("Hong Kong")
+    assert titulos(modelo) == ["Chungking Express", "Happy Together"]
+
+
 def test_elegir_un_pais_suelta_el_filtro_de_vistas():
     modelo, _ = con_paises(("Videodrome", "Canada"), ("Brazil", "United Kingdom"))
     modelo.filtrarVistas("vistas")

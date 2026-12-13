@@ -2,6 +2,7 @@
 
 import requests
 
+from .metadatos import nombre_pais
 from .omdb import ErrorRed
 
 URL = "https://api.themoviedb.org/3/find/{imdb_id}"
@@ -39,7 +40,7 @@ class Tmdb:
         produccion = peli.get("production_countries") or []
         origen = (peli.get("origin_country") or [None])[0]
         nombres = [c.get("name") for c in produccion if c.get("iso_3166_1") == origen] or [c.get("name") for c in produccion]
-        return nombres[0] if nombres else None
+        return nombre_pais(nombres[0]) if nombres else None
 
     def _buscar(self, imdb_id, idioma=None):
         params = {"external_source": "imdb_id"} | ({"language": idioma} if idioma else {})

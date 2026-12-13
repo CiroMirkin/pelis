@@ -8,6 +8,9 @@ from pathlib import Path
 from . import archivo_metadatos, db
 from .omdb import ErrorRed
 
+# TMDb nombra algunos países distinto que OMDb; se usa el de OMDb para que el filtro los junte y paises.js tenga la bandera
+NOMBRES_PAIS = {"Hong Kong SAR China": "Hong Kong"}
+
 
 def obtener(datos_omdb, tmdb, idiomas):
     """La sinopsis sale de TMDb en el primer idioma de `idiomas` que tenga y el país es el de origen de TMDb.
@@ -46,7 +49,11 @@ def aviso_tmdb_caido(error):
 
 def primer_pais(paises):
     """OMDb da todos los países de una coproducción ("Canada, USA") y el primero es el principal."""
-    return next(iter(_lista(paises)), None)
+    return nombre_pais(next(iter(_lista(paises)), None))
+
+
+def nombre_pais(nombre):
+    return NOMBRES_PAIS.get(nombre, nombre)
 
 
 def _lista(valor):
