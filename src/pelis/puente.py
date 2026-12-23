@@ -6,28 +6,28 @@ import random
 import sqlite3
 import sys
 import threading
-from dataclasses import asdict
-from datetime import date
 from pathlib import Path
 
 from PySide6.QtCore import (
-    Property, QAbstractListModel, QBuffer, QCoreApplication, QModelIndex, QObject, QSettings, QThread, QTimer, Qt,
+    Property, QBuffer, QCoreApplication, QObject, QSettings, QThread, QTimer,
     QUrl, Signal, Slot,
 )
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtMultimedia import QMediaPlayer
 
-from . import __version__, actualizacion, capturas, db, edicion, instalador, metadatos, pantalla, poster, subtitulos
-from .catalogo import (
-    CLAVES_TARJETA, Recomendacion, duraciones, en_periodo, es_incompleta, filmografia, horas, periodos,
-    tarjeta, url_poster,
-)
+from . import __version__, actualizacion, capturas, db, edicion, instalacion, instalador, metadatos, pantalla, poster, subtitulos
+from .catalogo import filmografia, url_poster
+from .modelo_catalogo import ModeloCatalogo
+from .recomendacion import Recomendacion
+from .trabajo_escaneo import TrabajoEscaneo
 from . import nombres
 from .nombres import idioma_de, normalizar
+from .linea_subtitulos import Linea
 from .reproduccion import Sesion
-from .escaneo import escanear, importar_sin_red
 from .claves import GestorClaves
-from .discos import Discos, Fuente, id_global, separar, volumenes_montados
+from .discos import Discos, volumenes_montados
+from .fuente import Fuente
+from .ids_globales import separar
 from .config import texto_de_biblioteca
 from .omdb import ErrorRed, Omdb
 from .tmdb import Tmdb
@@ -35,252 +35,6 @@ from .tmdb import Tmdb
 log = logging.getLogger(__name__)
 
 SOLO_LECTURA = "Este disco está en solo lectura: no se puede cambiar nada de sus películas."
-
-
-class ModeloCatalogo(QAbstractListModel):
-    ROLES = {Qt.UserRole + 1 + i: clave.encode() for i, clave in enumerate(CLAVES_TARJETA)}
-
-    periodosChanged = Signal()
-    periodoChanged = Signal()
-    duracionesChanged = Signal()
-    duracionChanged = Signal()
-    paisesChanged = Signal()
-    paisChanged = Signal()
-    vistasChanged = Signal()
-    incompletasChanged = Signal()
-
-    def __init__(self, parent=None, anio_actual=None):
-        super().__init__(parent)
-        self._todas = []
-        self._filas = []
-        self._palabras = []
-        self._vistas = "todas"  # "todas", "vistas" o "noVistas"
-        self._anio_actual = anio_actual  # None = el de hoy
-        self._periodo = ""  # "" = todos, "1960s" = una década, "2025" = un año
-        self._periodos = []
-        self._duracion = ""  # "" = todas, "2" = las de 2 h
-        self._duraciones = []
-        self._pais = ""  # "" = todos
-        self._paises = []
-        self._solo_incompletas = False
-
-    def recargar(self, filas, biblioteca, discos=()):
-        self._todas = self._tarjetas(filas, biblioteca, 0)
-        if discos:
-            for filas_disco, biblioteca_disco, indice in discos:
-                self._todas += self._tarjetas(filas_disco, biblioteca_disco, indice)
-            # Cada db viene ordenada por separado entonces se ordena de nuevo como lo hace db.catalogo
-            self._todas.sort(key=lambda t: (t["vista"], not (t["progreso"] > 0 and not t["vista"]),
-                                            t["titulo"].casefold()))
-        self.incompletasChanged.emit()
-        # Solo las épocas presentes en la biblioteca, nunca vacías
-        opciones = [{"clave": c, "etiqueta": e}
-                    for c, e in periodos([f["anio"] for f in self._todas], self._anio_actual or date.today().year)]
-        if opciones != self._periodos:
-            self._periodos = opciones
-            self.periodosChanged.emit()
-        if self._periodo and self._periodo not in [o["clave"] for o in opciones]:
-            self._periodo = ""
-            self.periodoChanged.emit()
-        opciones = [{"clave": c, "etiqueta": e} for c, e in duraciones([f["_horas"] for f in self._todas])]
-        if opciones != self._duraciones:
-            self._duraciones = opciones
-            self.duracionesChanged.emit()
-        if self._duracion and self._duracion not in [o["clave"] for o in opciones]:
-            self._duracion = ""
-            self.duracionChanged.emit()
-        opciones = [{"clave": p, "etiqueta": p} for p in sorted({f["_pais"] for f in self._todas if f["_pais"]})]
-        if opciones != self._paises:
-            self._paises = opciones
-            self.paisesChanged.emit()
-        if self._pais and self._pais not in [o["clave"] for o in opciones]:
-            self._pais = ""
-            self.paisChanged.emit()
-        self._aplicar()
-
-    @staticmethod
-    def _tarjetas(filas, biblioteca, indice):
-        return [
-            {
-                **tarjeta({**dict(f), "id": id_global(indice, f["id"])}, biblioteca),
-                "_busqueda": normalizar(f"{f['titulo']} | {f['personas'] or ''}"),
-                "_incompleta": es_incompleta(f, biblioteca),
-                "_horas": horas(f["duracion_ms"]),
-                "_pais": metadatos.primer_pais(f["pais"]),
-            }
-            for f in filas
-        ]
-
-    @Property(list, notify=periodosChanged)
-    def periodos(self):
-        return self._periodos
-
-    @Property(str, notify=periodoChanged)
-    def periodo(self):
-        return self._periodo
-
-    @Property(list, notify=duracionesChanged)
-    def duraciones(self):
-        return self._duraciones
-
-    @Property(str, notify=duracionChanged)
-    def duracion(self):
-        return self._duracion
-
-    @Property(list, notify=paisesChanged)
-    def paises(self):
-        return self._paises
-
-    @Property(str, notify=paisChanged)
-    def pais(self):
-        return self._pais
-
-    @Property(str, notify=vistasChanged)
-    def vistas(self):
-        return self._vistas
-
-    def _poner_vistas(self, cuales):
-        if cuales != self._vistas:
-            self._vistas = cuales
-            self.vistasChanged.emit()
-
-    @Slot(str)
-    def filtrarPeriodo(self, clave):
-        if clave != self._periodo:
-            self._periodo = clave
-            self.periodoChanged.emit()
-            # Elegir otra época es pedir algo nuevo entonces se suelta el filtro de vistas
-            if clave:
-                self._poner_vistas("todas")
-        self._aplicar()
-
-    @Slot(str)
-    def filtrarDuracion(self, clave):
-        if clave != self._duracion:
-            self._duracion = clave
-            self.duracionChanged.emit()
-            # Pedir una duración nueva suelta el filtro de vistas igual que la época
-            if clave:
-                self._poner_vistas("todas")
-        self._aplicar()
-
-    @Slot(str)
-    def filtrarPais(self, clave):
-        if clave != self._pais:
-            self._pais = clave
-            self.paisChanged.emit()
-            if clave:
-                self._poner_vistas("todas")
-        self._aplicar()
-
-    @Property(int, notify=incompletasChanged)
-    def cantidadIncompletas(self):
-        return sum(f["_incompleta"] for f in self._todas)
-
-    @Property(bool, notify=incompletasChanged)
-    def soloIncompletas(self):
-        return self._solo_incompletas
-
-    @Slot(bool)
-    def filtrarIncompletas(self, solo):
-        """Deja solo las películas sin datos o sin portada."""
-        self._solo_incompletas = solo
-        self.incompletasChanged.emit()
-        self._aplicar()
-
-    @Slot(str)
-    def filtrar(self, texto):
-        """Deja las películas cuyo título, director o reparto contienen todas las palabras de `texto`."""
-        palabras = normalizar(texto).split()
-        # Buscar otra cosa es pedir algo nuevo entonces se suelta el filtro de vistas para que no esconda el resultado.
-        # Repetir la misma búsqueda (Enter, ↓, la espera de 300 ms) no lo toca.
-        if palabras and palabras != self._palabras:
-            self._poner_vistas("todas")
-        self._palabras = palabras
-        self._aplicar()
-
-    @Slot(str)
-    def filtrarVistas(self, cuales):
-        self._poner_vistas(cuales if cuales in ("todas", "vistas", "noVistas") else "todas")
-        self._aplicar()
-
-    def _aplicar(self):
-        vista = {"vistas": True, "noVistas": False}.get(self._vistas)
-        self.beginResetModel()
-        self._filas = [
-            f for f in self._todas
-            if (vista is None or f["vista"] == vista)
-            and en_periodo(f["anio"], self._periodo)
-            and (not self._duracion or str(f["_horas"]) == self._duracion)
-            and (not self._pais or f["_pais"] == self._pais)
-            and (not self._solo_incompletas or f["_incompleta"])
-            and all(p in f["_busqueda"] for p in self._palabras)
-        ]
-        self.endResetModel()
-
-    def rowCount(self, parent=QModelIndex()):
-        return 0 if parent.isValid() else len(self._filas)
-
-    def data(self, index, role=Qt.DisplayRole):
-        if not index.isValid() or role not in self.ROLES:
-            return None
-        return self._filas[index.row()][self.ROLES[role].decode()]
-
-    def roleNames(self):
-        return self.ROLES
-
-
-def _aviso_archivos(sin_escribir):
-    if len(sin_escribir) <= 1:
-        return "".join(aviso for _, aviso in sin_escribir)
-    return (f"No se pudo escribir pelis.json en {len(sin_escribir)} carpetas, entre ellas «{sin_escribir[0][0]}». "
-            "Los datos quedaron guardados y se reintenta en el próximo escaneo.")
-
-
-class TrabajoEscaneo(QObject):
-    progreso = Signal(int, int, str)
-    terminado = Signal("QVariantMap")
-
-    def __init__(self, config, sin_red=False):
-        super().__init__()
-        self.config = config
-        self.sin_red = sin_red
-
-    @Slot()
-    def correr(self):
-        try:
-            conn = db.conectar(self.config.db_path)
-            try:
-                if self.sin_red:
-                    informe = importar_sin_red(conn, self.config.biblioteca)
-                    poster.rotar(conn, self.config.biblioteca)
-                    self.terminado.emit({"sumadas": informe.agregadas + len(informe.reactivadas), "error": ""})
-                    return
-                omdb = Omdb(self.config.omdb_api_key) if self.config.omdb_api_key else None
-                tmdb = Tmdb(self.config.tmdb_api_key) if self.config.tmdb_api_key else None
-                informe = escanear(conn, self.config.biblioteca, omdb, self.progreso.emit,
-                                   tmdb, self.config.idiomas_sinopsis)
-            finally:
-                conn.close()
-        except Exception as e:  # el informe muestra el error en vez de dejar el diálogo colgado
-            self.terminado.emit({"error": f"{type(e).__name__}: {e}"})
-            return
-        datos = asdict(informe)
-        self.terminado.emit({
-            "agregadas": datos["agregadas"],
-            "noEncontradas": datos["no_encontradas"],
-            "pendientes": datos["pendientes"],
-            "faltantes": datos["faltantes"],
-            "reactivadas": datos["reactivadas"],
-            "reasignadas": [f"{v} → {n}" for v, n in datos["reasignadas"]],
-            "problemas": [{"carpeta": c, "motivo": m} for c, m in datos["problemas"]],
-            "desdeArchivo": datos["desde_archivo"],
-            "archivosInvalidos": [{"carpeta": c, "motivo": m} for c, m in datos["archivos_invalidos"]],
-            "sinClaveOmdb": not self.config.omdb_api_key,
-            "aviso": "\n\n".join(a for a in (datos["aviso_omdb"], datos["aviso_tmdb"],
-                                               _aviso_archivos(datos["archivos_sin_escribir"])) if a),
-            "error": "",
-        })
 
 
 class Puente(QObject):
@@ -329,7 +83,7 @@ class Puente(QObject):
         self._trabajo = None
         self._escanear_despues = False  # pidieron escanear mientras corría la importación al abrir
         self._recomendacion = Recomendacion()
-        self._linea = subtitulos.Linea([])
+        self._linea = Linea([])
         self._externos = []
         self._sesion = None
         self._consultando = False
@@ -929,7 +683,7 @@ class Puente(QObject):
                     nuevo = instalador.preparar_instalador(nueva, progreso=self.descargaProgreso.emit,
                                                               cancelado=self._cancelar_descarga.is_set)
                 else:
-                    nuevo = actualizacion.preparar(actualizacion.instalacion_actual(), nueva,
+                    nuevo = actualizacion.preparar(instalacion.instalacion_actual(), nueva,
                                                    progreso=self.descargaProgreso.emit,
                                                    cancelado=self._cancelar_descarga.is_set)
                 resultado = {"nuevo": nuevo}
@@ -964,7 +718,7 @@ class Puente(QObject):
         if self._descargado is None:
             return
         if self.config.portable:
-            script = actualizacion.escribir_script(actualizacion.instalacion_actual(), self._descargado,
+            script = actualizacion.escribir_script(instalacion.instalacion_actual(), self._descargado,
                                                    os.getpid(), sys.argv[1:])
         else:
             script = instalador.escribir_script_instalador(self._descargado, os.getpid(), sys.argv[1:])
@@ -1055,7 +809,7 @@ class Puente(QObject):
         video = fuente.biblioteca / p["video_path"]
         self._video = video
         self._externos = subtitulos.externos(video) if video.parent.is_dir() else []
-        self._linea = subtitulos.Linea([])
+        self._linea = Linea([])
         return {
             "url": QUrl.fromLocalFile(str(video)).toString(),
             "titulo": p["titulo"],
@@ -1189,15 +943,15 @@ class Puente(QObject):
     def cargarExterno(self, indice):
         """Activa un subtítulo externo (-1 = ninguno). Devuelve un error legible o ''."""
         if indice < 0:
-            self._linea = subtitulos.Linea([])
+            self._linea = Linea([])
         else:
             try:
                 eventos, _ = subtitulos.leer(self._externos[indice])
             except Exception as e:
-                self._linea = subtitulos.Linea([])
+                self._linea = Linea([])
                 self.externoChanged.emit()
                 return f"No se pudo leer {self._externos[indice].name}: {e}"
-            self._linea = subtitulos.Linea(eventos)
+            self._linea = Linea(eventos)
         self.externoChanged.emit()
         return ""
 

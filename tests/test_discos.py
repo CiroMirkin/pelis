@@ -8,7 +8,7 @@ from PySide6.QtGui import QColor, QImage
 
 from pelis import db
 from pelis.config import Config
-from pelis.discos import INTERVALO, separar
+from pelis.ids_globales import INTERVALO, separar
 from pelis.puente import Puente
 from pelis.reproduccion import Sesion
 

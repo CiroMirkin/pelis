@@ -14,6 +14,7 @@ import pytest
 import requests
 
 from pelis import actualizacion
+from pelis.instalacion import Instalacion
 
 
 @pytest.mark.parametrize("tag, actual, esperado", [
@@ -173,7 +174,7 @@ def _release(inst, version, datos=None, sumas=None):
 
 def _instalacion(raiz, sistema="linux", version="0.1.0"):
     """Disco instalado: raiz/pelis.sh y raiz/pelis-app/app/<sistema>/ con la configuración del usuario."""
-    inst = actualizacion.Instalacion(raiz / "pelis-app" / "app" / sistema)
+    inst = Instalacion(raiz / "pelis-app" / "app" / sistema)
     inst.programa.mkdir(parents=True)
     (inst.programa / "_internal").mkdir()
     (inst.programa / "_internal" / "version.txt").write_text(version)

@@ -1,29 +1,13 @@
 """Escaneo de la biblioteca (reglas en .scratch/biblioteca-multimedia/spec.md)."""
 
-from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import archivo_metadatos, db, metadatos, poster
+from .informe_escaneo import Informe
 from .nombres import parsear_carpeta, parsear_video
 from .omdb import ErrorRed
 
 EXTENSIONES_VIDEO = {".mkv", ".mp4", ".avi", ".m4v", ".mov", ".wmv", ".ts", ".webm"}
-
-
-@dataclass
-class Informe:
-    agregadas: int = 0
-    no_encontradas: list = field(default_factory=list)
-    pendientes: list = field(default_factory=list)
-    faltantes: list = field(default_factory=list)
-    reactivadas: list = field(default_factory=list)
-    reasignadas: list = field(default_factory=list)  # [(carpeta vieja, carpeta nueva)]
-    problemas: list = field(default_factory=list)  # [(carpeta, motivo)]
-    desde_archivo: list = field(default_factory=list)  # importadas desde pelis.json, sin OMDb
-    archivos_invalidos: list = field(default_factory=list)  # [(carpeta, motivo)]
-    archivos_sin_escribir: list = field(default_factory=list)  # [(carpeta, aviso)]: pelis.json que no se pudo escribir
-    aviso_omdb: str = ""
-    aviso_tmdb: str = ""
 
 
 def buscar_en_omdb(omdb, nombre_carpeta, nombre_video, imdb_id=None):

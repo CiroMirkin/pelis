@@ -6,80 +6,18 @@ Sin Qt salvo `volumenes_montados` y QSettings (que llega de afuera), para que se
 import json
 import logging
 import sqlite3
-from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import config as configuracion
 from . import db
+from .entrada_disco import Entrada
+from .fuente import Fuente
+from .rutas import es_archivo, es_carpeta
 
 log = logging.getLogger(__name__)
 
-INTERVALO = 1_000_000  # id de la UI = indice de la fuente * INTERVALO + id en su db; la compu es la fuente 0
 ESPERA_DB = 0.5  # segundos: la db del disco puede estar tomada por su propia app
 TABLAS = ("peliculas", "posters", "personas", "pelicula_personas")
-
-
-def _es_archivo(ruta):
-    """Un punto de montaje del sistema (ej. /boot/efi) puede negar el acceso: eso es que no hay disco ahí."""
-    try:
-        return Path(ruta).is_file()
-    except OSError:
-        return False
-
-
-def _es_carpeta(ruta):
-    try:
-        return Path(ruta).is_dir()
-    except OSError:
-        return False
-
-
-def id_global(indice, id_local):
-    return indice * INTERVALO + id_local
-
-
-def separar(id_ui):
-    """(indice de la fuente, id en su db)"""
-    return divmod(id_ui, INTERVALO)
-
-
-@dataclass
-class Fuente:
-    """Una db con su biblioteca: la de la compu (indice 0, sin etiqueta) o la de un disco."""
-    indice: int
-    etiqueta: str
-    app_dir: Path
-    biblioteca: Path
-    conn: sqlite3.Connection
-    escribible: bool = True
-    bloqueada: bool = False  # solo lectura porque la db estaba tomada y no por su esquema
-    clave: str = ""
-
-    def global_id(self, id_local):
-        return id_global(self.indice, id_local)
-
-    def sigue(self):
-        """Si el disco sigue ahí: la db y la carpeta de películas existen."""
-        try:
-            return _es_archivo(self.app_dir / "pelis.db") and _es_carpeta(self.biblioteca)
-        except OSError:
-            return False
-
-    def cerrar(self):
-        try:
-            self.conn.close()
-        except sqlite3.Error:
-            pass
-
-
-@dataclass
-class Entrada:
-    """Un disco visible para el usuario, esté abierto, oculto o descartado."""
-    clave: str
-    app_dir: Path
-    etiqueta: str
-    manual: bool
-    oculto: bool = False
 
 
 def clave_de(app_dir, etiqueta):
@@ -206,7 +144,7 @@ class Discos:
     def _app_de(carpeta, con_raiz=True):
         """Una instalación de Pelis en un disco pone su app en `pelis-app/app/` de la raíz y la raíz misma solo vale si el usuario la elige a mano."""
         for app in (carpeta / "pelis-app" / "app", carpeta / "app") + ((carpeta,) if con_raiz else ()):
-            if _es_archivo(app / "pelis.db"):
+            if es_archivo(app / "pelis.db"):
                 return app
         return None
 
@@ -237,7 +175,7 @@ class Discos:
                 entradas[e.clave] = e
         for texto in self.manuales():
             app = Path(texto)
-            if _es_archivo(app / "pelis.db") and not self._es_esta_app(app):
+            if es_archivo(app / "pelis.db") and not self._es_esta_app(app):
                 e = Entrada(clave_de(app, self._etiqueta(app, volumenes)), app, self._etiqueta(app, volumenes), manual=True)
                 entradas[e.clave] = e
         for e in entradas.values():
@@ -290,12 +228,12 @@ class Discos:
             disco = configuracion.cargar(entrada.app_dir, portable=False)
             from PySide6.QtCore import QSettings
             ini = entrada.app_dir / "preferencias.ini"
-            if _es_archivo(ini):
+            if es_archivo(ini):
                 configuracion.aplicar_preferencias(disco, QSettings(str(ini), QSettings.IniFormat))
         except (configuracion.ErrorConfig, OSError, ValueError) as e:
             self._avisar(entrada, f"No se pudo leer la configuración de «{entrada.etiqueta}»: {e}")
             return None
-        if disco.biblioteca is None or not _es_carpeta(disco.biblioteca):
+        if disco.biblioteca is None or not es_carpeta(disco.biblioteca):
             self._avisar(entrada, f"«{entrada.etiqueta}» no tiene una carpeta de películas: se omite.")
             return None
         local = self.config.biblioteca

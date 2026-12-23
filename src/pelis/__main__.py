@@ -55,7 +55,7 @@ class Arranque(QObject):
         self.ventana.frameSwapped.disconnect(self.seguir)
         try:
             # Importan QtMultimedia y requests, que son gran parte de la espera: van después de la ventana
-            from . import actualizacion
+            from . import actualizacion, instalacion
             from .puente import Puente
 
             self.puente = Puente(self.config, prerelease=self.prerelease)
@@ -65,7 +65,7 @@ class Arranque(QObject):
                 fallar("No se pudo cargar la interfaz:\n" + "\n".join(self.avisos))
             if actualizacion.en_build():
                 # Arrancó bien: si venía de actualizar, ya no hace falta la versión anterior
-                actualizacion.terminar(actualizacion.instalacion_actual())
+                actualizacion.terminar(instalacion.instalacion_actual())
         except Exception as e:
             fallar(f"No se pudo iniciar Pelis:\n{e}")
 

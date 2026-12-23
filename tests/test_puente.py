@@ -3,7 +3,7 @@ import time
 import pytest
 from PySide6.QtCore import QCoreApplication
 
-from pelis import actualizacion, db, instalador, poster
+from pelis import actualizacion, db, instalacion, instalador, poster
 from pelis.catalogo import url_poster
 from pelis.config import Config
 from pelis.omdb import ErrorRed
@@ -460,7 +460,7 @@ def test_una_app_instalada_baja_el_instalador_y_una_portable_el_paquete(tmp_path
     esperar_importacion(puente)
     usados = []
     monkeypatch.setattr(actualizacion, "en_build", lambda: True)
-    monkeypatch.setattr(actualizacion, "instalacion_actual", lambda: None)
+    monkeypatch.setattr(instalacion, "instalacion_actual", lambda: None)
     monkeypatch.setattr(actualizacion, "preparar", lambda inst, nueva, **_: usados.append("portable") or tmp_path)
     monkeypatch.setattr(instalador, "preparar_instalador", lambda nueva, **_: usados.append("instalador") or tmp_path)
     monkeypatch.setattr(actualizacion, "escribir_script", lambda *a: usados.append("script portable") or "script")

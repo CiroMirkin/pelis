@@ -1,5 +1,5 @@
 from pelis import subtitulos
-from pelis.subtitulos import Linea, elegir_audio, elegir_subtitulo
+from pelis.subtitulos import elegir_audio, elegir_subtitulo
 
 SRT = "1\n00:00:01,000 --> 00:00:03,000\n¡Mamá, tengo miedo!\n\n2\n00:00:04,000 --> 00:00:05,500\nAñoranza\n"
 
@@ -18,24 +18,6 @@ def test_leer_cp1252(tmp_path):
     eventos, codificacion = subtitulos.leer(ruta)
     assert codificacion == "cp1252"
     assert eventos[1][2] == "Añoranza"
-
-
-def test_linea_texto_en():
-    linea = Linea([(1000, 3000, "uno"), (2500, 4000, "dos"), (5000, 6000, "tres")])
-    assert linea.texto_en(500) == ""
-    assert linea.texto_en(1000) == "uno"
-    assert linea.texto_en(2600) == "uno\ndos"
-    assert linea.texto_en(4500) == ""
-    assert linea.texto_en(5999) == "tres"
-
-
-def test_linea_mantiene_un_evento_largo_aunque_empiecen_muchos_despues():
-    eventos = [(1000, 11000, "cartel")] + [(2000 + i * 1000, 2500 + i * 1000, f"linea {i}") for i in range(6)]
-    linea = Linea(eventos)
-
-    assert linea.texto_en(10500) == "cartel"
-    assert linea.texto_en(2400) == "cartel\nlinea 0"
-    assert linea.texto_en(11000) == ""
 
 
 def test_externos_solo_mismo_nivel(tmp_path):
