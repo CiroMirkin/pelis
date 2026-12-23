@@ -51,7 +51,6 @@ Page {
             return
         cerrado(indice)
         // El visor se reemplaza para que Esc en el reproductor vuelva al detalle.
-        // Es una Visita entonces arranca unos segundos antes del momento de la captura.
         pagina.StackView.view.replace("Reproductor.qml", { peliculaId: pagina.peliculaId, inicio: actual.momento })
     }
 

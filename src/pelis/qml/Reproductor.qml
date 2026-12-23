@@ -111,10 +111,10 @@ Page {
         indiceSubs = indice
     }
 
-    // QtMultimedia vuelve a emitir LoadedMedia al cambiar de pista; la sesión contesta -1 desde la segunda
+    // QtMultimedia vuelve a emitir LoadedMedia al cambiar de pista entonces la sesión contesta {} desde la segunda carga
     function cargaInicial() {
-        const desde = puente.reproduccionCargo(player.duration)
-        if (desde < 0)
+        const arranque = puente.reproduccionCargo(player.duration)
+        if (arranque.desde === undefined)
             return
         const e = puente.eleccionInicial(player.audioTracks.map(pista), player.subtitleTracks.map(pista))
         if (e.audio >= 0)
@@ -125,9 +125,9 @@ Page {
             elegirSubs(1 + info.externos.length + e.subIndice)
         else
             elegirSubs(0)
-        if (desde > 0)
-            player.position = desde
-        player.play()
+        if (arranque.desde > 0)
+            player.position = arranque.desde
+        arranque.pausada ? player.pause() : player.play()
     }
 
     Component.onCompleted: {

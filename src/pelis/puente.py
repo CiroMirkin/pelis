@@ -1105,15 +1105,15 @@ class Puente(QObject):
     # Avisos del reproductor a la sesión abierta; cada uno traduce lo que pasó en recomendada y catálogo
 
     # float y no int porque las posiciones de QML son real y un int desbordaba (3fea30d)
-    @Slot(float, result=float)
+    @Slot(float, result="QVariantMap")
     def reproduccionCargo(self, duracion_ms):
-        """-1 reemplaza al None de la sesión porque un slot float no puede devolver None a QML."""
+        """{} reemplaza al None de la sesión porque un slot no puede devolver None a QML."""
         desde = self._sesion.cargo(int(duracion_ms))
         if desde is None:
-            return -1
+            return {}
         if duracion_ms > 0:
             self._avisar_recomendada(self._recomendacion.duracion(self._sesion_id, int(duracion_ms)))
-        return desde
+        return {"desde": desde, "pausada": self._sesion.arranca_pausada}
 
     @Slot(float)
     def reproduccionPauso(self, posicion_ms):

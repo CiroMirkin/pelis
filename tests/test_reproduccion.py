@@ -99,17 +99,18 @@ def test_una_visita_no_toca_el_progreso_ni_la_vista(conn):
     assert db.pelicula(conn, p)["watched"] == 0
 
 
-def test_una_visita_arranca_5_segundos_antes_acotada_al_final(conn):
-    p = nueva(conn)
+def test_una_visita_arranca_pausada_en_el_momento_de_la_captura(conn):
+    sesion = Sesion(conn, nueva(conn), visita_ms=30_000)
 
-    assert Sesion(conn, p, visita_ms=30_000).cargo(60_000) == 25_000
-    assert Sesion(conn, p, visita_ms=59_000).cargo(60_000) == 54_000
-    assert Sesion(conn, p, visita_ms=70_000).cargo(60_000) == 55_000
-    assert Sesion(conn, p, visita_ms=3_000).cargo(60_000) == 0
+    assert sesion.cargo(60_000) == 30_000
+    assert sesion.arranca_pausada
 
 
-def test_una_visita_sin_duracion_arranca_5_segundos_antes_sin_acotar(conn):
-    assert Sesion(conn, nueva(conn), visita_ms=90_000).cargo(0) == 85_000
+def test_retomar_arranca_reproduciendo(conn):
+    sesion = Sesion(conn, nueva(conn, progreso=600_000))
+    sesion.cargo(UNA_HORA)
+
+    assert not sesion.arranca_pausada
 
 
 def test_los_avisos_antes_de_cargar_no_guardan_nada(conn):

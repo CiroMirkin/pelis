@@ -187,11 +187,11 @@ def test_llegar_al_final_recarga_el_catalogo_con_la_pelicula_vista(puente):
     assert vista_en_catalogo(puente, p)
 
 
-def test_una_visita_arranca_desde_la_posicion_pedida(puente):
+def test_una_visita_arranca_pausada_en_la_posicion_pedida(puente):
     p = pelicula(puente, "Alien")
 
-    assert reproducir(puente, p, visita_ms=600_000) == 595_000
-    assert puente.reproduccionCargo(3_600_000) == -1
+    assert reproducir(puente, p, visita_ms=600_000) == {"desde": 600_000, "pausada": True}
+    assert puente.reproduccionCargo(3_600_000) == {}
 
 
 def test_salir_del_reproductor_recarga_el_catalogo(puente):

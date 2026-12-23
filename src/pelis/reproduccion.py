@@ -17,9 +17,6 @@ def _posicion_de_retomar(progreso_ms):
     return max(0, progreso_ms - RETROCESO_AL_RETOMAR_MS)
 
 
-ANTICIPO_DE_VISITA_MS = 5 * 1000  # para ver un poco de contexto antes del cuadro de la captura
-
-
 class Sesion:
     """Cada aviso devuelve "empezada", "vista" o None para que quien llama reaccione sin conocer las reglas."""
 
@@ -36,6 +33,11 @@ class Sesion:
         self._abierta = False
         self._salio = False
 
+    @property
+    def arranca_pausada(self):
+        """Una Visita queda quieta en el cuadro pedido para que se vea igual que la captura."""
+        return self.visita_ms is not None
+
     def _activa(self):
         return self._abierta and not self._salio
 
@@ -47,9 +49,7 @@ class Sesion:
         if duracion_ms > 0 and self.escribe:
             db.guardar_duracion(self.conn, self.pelicula_id, duracion_ms)
         if self.visita_ms is not None:
-            desde = max(0, self.visita_ms - ANTICIPO_DE_VISITA_MS)
-            # Acotado antes del final para que se llegue a ver algo
-            return min(desde, max(0, duracion_ms - ANTICIPO_DE_VISITA_MS)) if duracion_ms > 0 else desde
+            return self.visita_ms
         return _posicion_de_retomar(db.pelicula(self.conn, self.pelicula_id)["progreso_ms"] or 0)
 
     def pauso(self, posicion_ms):
