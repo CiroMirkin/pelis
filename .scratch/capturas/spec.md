@@ -50,7 +50,7 @@ En el reproductor, la tecla `.` guarda una **Captura** del cuadro actual. El det
 
 ### Grilla de tercios
 - **Toggle**: un botón en la barra de abajo la prende y la apaga. Sin atajo de teclado.
-- **Dibujo**: 2 líneas verticales y 2 horizontales en los tercios, solo sobre el área visible de la imagen (no sobre las bandas negras), rojas al 80 % de opacidad, 1 px lógico de grosor.
+- **Dibujo**: 2 líneas verticales y 2 horizontales en los tercios, solo sobre el área visible de la imagen (no sobre las bandas negras), rojas al 80 % de opacidad, 2 px lógicos de grosor.
 - **Visibilidad**: sigue a la vista cuando se ocultan los controles.
 - **Estado**: arranca apagada cada vez que se abre el visor y queda como está al pasar de captura.
 

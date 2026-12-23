@@ -127,19 +127,26 @@ Page {
                     sourceSize.height: Screen.height * Screen.devicePixelRatio
                 }
 
-                // Grilla de tercios: solo sobre lo visible de la imagen, no sobre las bandas negras
+                // La grilla de tercios va sobre la imagen y no sobre las bandas negras
                 Item {
+                    id: area
+                    readonly property real escala: imagen.implicitWidth > 0 && imagen.implicitHeight > 0
+                        ? Math.min(lugar.width / imagen.implicitWidth, lugar.height / imagen.implicitHeight) : 0
+                    readonly property int grosor: Tema.px(2)
                     visible: pagina.tercios && imagen.status === Image.Ready
-                    anchors.centerIn: parent
-                    width: imagen.paintedWidth
-                    height: imagen.paintedHeight
+                    // El área se calcula a mano porque con paintedWidth y paintedHeight la grilla
+                    // arrancaba en el borde de la ventana y no en el de la imagen
+                    width: Math.round(imagen.implicitWidth * escala)
+                    height: Math.round(imagen.implicitHeight * escala)
+                    x: Math.round((lugar.width - width) / 2)
+                    y: Math.round((lugar.height - height) / 2)
                     Repeater {
                         model: [1, 2]
                         Rectangle {
                             required property int modelData
-                            x: Math.round(parent.width * modelData / 3)
-                            width: Tema.px(1)
-                            height: parent.height
+                            x: Math.round(area.width * modelData / 3 - area.grosor / 2)
+                            width: area.grosor
+                            height: area.height
                             color: Qt.alpha(Tema.etiqueta, 0.8)
                         }
                     }
@@ -147,9 +154,9 @@ Page {
                         model: [1, 2]
                         Rectangle {
                             required property int modelData
-                            y: Math.round(parent.height * modelData / 3)
-                            width: parent.width
-                            height: Tema.px(1)
+                            y: Math.round(area.height * modelData / 3 - area.grosor / 2)
+                            width: area.width
+                            height: area.grosor
                             color: Qt.alpha(Tema.etiqueta, 0.8)
                         }
                     }
