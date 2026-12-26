@@ -3,8 +3,8 @@
 Cada cambio se guarda con `metadatos`, en la base y en el pelis.json de la carpeta, así sobrevive a una base nueva.
 """
 
-from ...shared import db, nombres
-from . import metadatos, poster
+from ...shared import db
+from . import busqueda, metadatos, poster
 
 
 class DatoInvalido(Exception):
@@ -13,7 +13,7 @@ class DatoInvalido(Exception):
 
 def candidatos(omdb, texto):
     """Películas de OMDb que coinciden con `texto` (título, opcionalmente con el año al final)."""
-    titulo, anio = nombres.separar_anio(texto)
+    titulo, anio = busqueda.separar_anio(texto)
     encontradas = omdb.buscar(titulo, anio)
     if anio is not None and not encontradas:
         # "Blade Runner 2049": el 2049 se tomó como año y OMDb no tiene esa película.
@@ -59,7 +59,7 @@ def guardar_manual(conn, biblioteca, pelicula_id, campos):
     if not titulo:
         raise DatoInvalido("El título no puede quedar vacío.")
     anio_texto = str(campos.get("anio") or "").strip()
-    if anio_texto and not (anio_texto.isdigit() and nombres.anio_valido(int(anio_texto))):
+    if anio_texto and not (anio_texto.isdigit() and busqueda.anio_valido(int(anio_texto))):
         raise DatoInvalido(f"El año «{anio_texto}» no es válido.")
     anio = int(anio_texto) if anio_texto else None
     p = db.pelicula(conn, pelicula_id)

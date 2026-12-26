@@ -2,9 +2,9 @@ import threading
 
 from PySide6.QtCore import Property, QObject, Signal, Slot
 
-from ...shared import db, nombres
+from ...shared import db
 from ...shared.errores import ErrorRed
-from . import edicion, metadatos, poster
+from . import busqueda, edicion, metadatos, poster
 from .omdb import Omdb
 from .tmdb import Tmdb
 
@@ -66,12 +66,12 @@ class Editor(QObject):
     @Slot(str, result=str)
     def imdbIdDe(self, texto):
         """Devuelve '' si no hay ID porque QML no tiene None."""
-        return nombres.imdb_id(texto) or ""
+        return busqueda.imdb_id(texto) or ""
 
     @Slot(int, str)
     def buscarEnImdb(self, pelicula_id, texto):
         """Con un IMDb ID (o un link) trae los datos de esa película; con un título, lista candidatos."""
-        imdb_id = nombres.imdb_id(texto)
+        imdb_id = busqueda.imdb_id(texto)
         if imdb_id:
             self.usarImdb(pelicula_id, imdb_id)
         elif texto.strip():

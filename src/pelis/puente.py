@@ -17,7 +17,7 @@ from .shared import db
 from .actualizador import Actualizador
 from .features.catalogo import ModeloCatalogo, Recomendacion, filmografia, url_poster
 from .trabajo_escaneo import TrabajoEscaneo
-from .shared.nombres import normalizar
+from .shared.texto import normalizar
 from .discos import Discos
 from .volumenes import volumenes_montados
 from .fuente import Fuente

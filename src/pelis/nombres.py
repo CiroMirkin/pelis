@@ -1,35 +1,12 @@
-"""Interpretación de nombres de carpetas y archivos: título, año e IMDb ID."""
-
 import re
-import unicodedata
 
-RE_IMDB_CARPETA = re.compile(r"\[tt\d+\]", re.IGNORECASE)
+from .features.metadatos import imdb_id
+
 # Acepta cualquier cantidad de dígitos para sacar `[tt123]` del título aunque el ID se descarte
-RE_IMDB = re.compile(r"tt\d{7,}", re.IGNORECASE)
-RE_ANIO_AL_FINAL = re.compile(r"^(.*?)[\s(]+(\d{4})\)?\s*$")
-ANIO_MIN, ANIO_MAX = 1880, 2100
+RE_IMDB_CARPETA = re.compile(r"\[tt\d+\]", re.IGNORECASE)
 RE_ANIO_FINAL = re.compile(r"^(.*?)\s*\((\d{4})\)$")
 RE_ANIO_INICIAL = re.compile(r"^\((\d{4})\)\s*(.+)$")
 RE_ANIO_SUELTO = re.compile(r"(?<!\d)((?:19|20)\d{2})(?!\d)")
-
-
-def imdb_id(texto):
-    """IMDb ID que aparece en `texto` (suelto, entre corchetes o en un link de imdb.com) y solo vale con `tt` y 7 o más dígitos porque `tt123` no es un ID real."""
-    m = RE_IMDB.search(texto or "")
-    return m.group(0).lower() if m else None
-
-
-def anio_valido(anio):
-    return ANIO_MIN <= anio <= ANIO_MAX
-
-
-def separar_anio(texto):
-    """"Alien 1979" o "Alien (1979)" retorna ("Alien", 1979) y sin año válido al final retorna (texto, None)."""
-    texto = texto.strip()
-    m = RE_ANIO_AL_FINAL.match(texto)
-    if m and m.group(1).strip() and anio_valido(int(m.group(2))):
-        return m.group(1).strip(), int(m.group(2))
-    return texto, None
 
 
 def parsear_carpeta(nombre):
@@ -54,9 +31,3 @@ def parsear_video(nombre_archivo):
         if titulo:
             return " ".join(titulo.split()), int(m.group(1))
     return None, None
-
-
-def normalizar(texto):
-    """Minúsculas y sin acentos, para buscar: 'Almodóvar' -> 'almodovar'."""
-    descompuesto = unicodedata.normalize("NFKD", texto.casefold())
-    return "".join(c for c in descompuesto if not unicodedata.combining(c))

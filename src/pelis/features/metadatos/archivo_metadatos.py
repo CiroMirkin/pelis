@@ -9,7 +9,7 @@
 import json
 import os
 
-from ...shared import nombres
+from . import busqueda
 
 NOMBRE = "pelis.json"
 VERSION = 1
@@ -35,7 +35,7 @@ def leer(carpeta):
     if datos.get("version", VERSION) > VERSION:
         raise ArchivoInvalido(f"versión {datos['version']} más nueva que la soportada ({VERSION})")
     imdb_id = datos.get("imdb_id")
-    if imdb_id is not None and not (isinstance(imdb_id, str) and nombres.imdb_id(imdb_id)):
+    if imdb_id is not None and not (isinstance(imdb_id, str) and busqueda.imdb_id(imdb_id)):
         raise ArchivoInvalido(f"imdb_id inválido: {imdb_id!r}")
     return datos
 

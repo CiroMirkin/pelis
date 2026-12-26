@@ -5,7 +5,7 @@ from pathlib import Path
 from .features.metadatos import archivo_metadatos, metadatos, poster
 from .shared import db
 from .informe_escaneo import Informe
-from .shared.nombres import parsear_carpeta, parsear_video
+from .nombres import parsear_carpeta, parsear_video
 from .shared.errores import ErrorRed
 
 EXTENSIONES_VIDEO = {".mkv", ".mp4", ".avi", ".m4v", ".mov", ".wmv", ".ts", ".webm"}
