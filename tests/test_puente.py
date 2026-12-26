@@ -4,7 +4,7 @@ import pytest
 from PySide6.QtCore import QCoreApplication
 
 from pelis.shared import db
-from pelis import poster
+from pelis.features.metadatos import poster
 from pelis.features.catalogo.catalogo import url_poster
 from pelis.shared.config import Config
 from pelis.shared.errores import ErrorRed
@@ -250,8 +250,8 @@ class SinRed(Responde):
 
 def validar_con(monkeypatch, omdb=None, tmdb=None):
     omdb, tmdb = omdb or Responde(), tmdb or Responde()
-    monkeypatch.setattr("pelis.claves.Omdb", omdb)
-    monkeypatch.setattr("pelis.claves.Tmdb", tmdb)
+    monkeypatch.setattr("pelis.features.metadatos.claves.Omdb", omdb)
+    monkeypatch.setattr("pelis.features.metadatos.claves.Tmdb", tmdb)
     return omdb, tmdb
 
 

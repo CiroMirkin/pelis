@@ -13,22 +13,22 @@ from PySide6.QtCore import (
 from PySide6.QtGui import QDesktopServices
 
 from .features.reproduccion import Medidor, Pantalla, Reproduccion, capturas
-from . import edicion, metadatos, poster
+from .features.metadatos import edicion, metadatos, poster
 from .shared import db
 from .actualizador import Actualizador
 from .features.catalogo import ModeloCatalogo, Recomendacion, filmografia, url_poster
 from .trabajo_escaneo import TrabajoEscaneo
 from .shared import nombres
 from .shared.nombres import normalizar
-from .claves import GestorClaves
+from .features.metadatos import GestorClaves
 from .discos import Discos
 from .volumenes import volumenes_montados
 from .fuente import Fuente
 from .ids_globales import separar
 from .shared.config import texto_de_biblioteca
 from .shared.errores import ErrorRed
-from .omdb import Omdb
-from .tmdb import Tmdb
+from .features.metadatos import Omdb
+from .features.metadatos import Tmdb
 
 log = logging.getLogger(__name__)
 

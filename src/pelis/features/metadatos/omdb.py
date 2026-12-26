@@ -2,7 +2,7 @@
 
 import requests
 
-from .shared.errores import ErrorRed
+from ...shared.errores import ErrorRed
 
 URL = "https://www.omdbapi.com/"
 TIMEOUT = 15

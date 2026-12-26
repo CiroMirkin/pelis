@@ -1,7 +1,7 @@
 from pathlib import Path
 
 from pelis.shared import db
-from pelis import poster
+from pelis.features.metadatos import poster
 from pelis.features.catalogo.modelo_catalogo import ModeloCatalogo
 
 MIN = 60_000

@@ -4,9 +4,9 @@ import threading
 
 from PySide6.QtCore import Property, QObject, Signal
 
-from .shared import db
-from .shared.config import CLAVES, aplicar_preferencias
-from .shared.errores import ErrorRed
+from ...shared import db
+from ...shared.config import CLAVES, aplicar_preferencias
+from ...shared.errores import ErrorRed
 from .omdb import Omdb
 from .tmdb import Tmdb
 

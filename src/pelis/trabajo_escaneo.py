@@ -3,10 +3,10 @@ from dataclasses import asdict
 from PySide6.QtCore import QObject, Signal, Slot
 
 from .shared import db
-from . import poster
+from .features.metadatos import poster
 from .escaneo import escanear, importar_sin_red
-from .omdb import Omdb
-from .tmdb import Tmdb
+from .features.metadatos import Omdb
+from .features.metadatos import Tmdb
 
 
 def _aviso_archivos(sin_escribir):

@@ -2,7 +2,7 @@
 
 import requests
 
-from .shared.errores import ErrorRed
+from ...shared.errores import ErrorRed
 
 URL = "https://api.themoviedb.org/3/find/{imdb_id}"
 URL_PELICULA = "https://api.themoviedb.org/3/movie/{id}"

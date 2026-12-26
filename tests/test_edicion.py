@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from pelis import archivo_metadatos, edicion, metadatos, poster
+from pelis.features.metadatos import archivo_metadatos, edicion, metadatos, poster
 from pelis.shared import db
 from pelis.escaneo import escanear, importar_sin_red
 

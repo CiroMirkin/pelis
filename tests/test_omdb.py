@@ -1,7 +1,7 @@
 import pytest
 
 from pelis.shared.errores import ErrorRed
-from pelis.omdb import Omdb
+from pelis.features.metadatos.omdb import Omdb
 
 
 class RespuestaFalsa:

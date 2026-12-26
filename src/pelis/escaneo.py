@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from . import archivo_metadatos, metadatos, poster
+from .features.metadatos import archivo_metadatos, metadatos, poster
 from .shared import db
 from .informe_escaneo import Informe
 from .shared.nombres import parsear_carpeta, parsear_video

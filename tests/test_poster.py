@@ -1,7 +1,7 @@
 import pytest
 
 from pelis.shared import db
-from pelis import poster
+from pelis.features.metadatos import poster
 
 
 @pytest.fixture

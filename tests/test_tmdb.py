@@ -2,7 +2,7 @@ import pytest
 import requests
 
 from pelis.shared.errores import ErrorRed
-from pelis.tmdb import Tmdb
+from pelis.features.metadatos.tmdb import Tmdb
 
 
 class RespuestaFalsa:
