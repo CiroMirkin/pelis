@@ -1,4 +1,4 @@
-from pelis import descarga
+from pelis.features.actualizacion import descarga
 
 
 def test_leer_sumas():

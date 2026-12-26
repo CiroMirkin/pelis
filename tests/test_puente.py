@@ -33,7 +33,7 @@ def puente(tmp_path):
 
 
 def test_el_puente_expone_el_actualizador(puente):
-    from pelis.actualizador import Actualizador
+    from pelis.features.actualizacion.actualizador import Actualizador
     assert isinstance(puente.actualizacion, Actualizador)
 
 

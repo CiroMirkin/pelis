@@ -1,7 +1,7 @@
 import pytest
 import requests
 
-from pelis import actualizacion
+from pelis.features.actualizacion import actualizacion
 from pelis.shared.errores import ErrorRed
 
 

@@ -4,8 +4,8 @@ import time
 import pytest
 from PySide6.QtCore import QCoreApplication
 
-from pelis import descarga
-from pelis.actualizador import Actualizador
+from pelis.features.actualizacion import descarga
+from pelis.features.actualizacion.actualizador import Actualizador
 from pelis.shared.config import Config
 from pelis.shared.errores import ErrorRed
 

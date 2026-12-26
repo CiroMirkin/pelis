@@ -10,7 +10,7 @@ import pytest
 import requests
 from test_reemplazo import Servidor, _esperar
 
-from pelis import descarga, instalador
+from pelis.features.actualizacion import descarga, instalador
 from pelis.shared.errores import ErrorRed
 
 

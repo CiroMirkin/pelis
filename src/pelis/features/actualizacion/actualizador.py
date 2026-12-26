@@ -5,8 +5,9 @@ import threading
 
 from PySide6.QtCore import Property, QCoreApplication, QObject, Signal, Slot
 
-from . import __version__, actualizacion, descarga, instalacion, instalador, reemplazo
-from .shared.errores import ErrorRed
+from ... import __version__
+from . import actualizacion, descarga, instalacion, instalador, reemplazo
+from ...shared.errores import ErrorRed
 
 log = logging.getLogger(__name__)
 

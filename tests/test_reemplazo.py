@@ -13,8 +13,8 @@ from pathlib import Path
 import pytest
 import requests
 
-from pelis import descarga, reemplazo
-from pelis.instalacion import Instalacion
+from pelis.features.actualizacion import descarga, reemplazo
+from pelis.features.actualizacion.instalacion import Instalacion
 from pelis.shared.errores import ErrorRed
 
 RAIZ_REPO = Path(__file__).resolve().parent.parent
