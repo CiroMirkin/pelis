@@ -556,14 +556,6 @@ Page {
             puente.reproduccion.subsTamano = Math.max(porcentajeMinimo, Math.min(porcentajeMaximo, porcentaje + paso)) / 100
         }
 
-        component Rotulo: Text {
-            font.family: Tema.rotulo
-            font.pixelSize: Tema.px(14)
-            font.weight: Font.DemiBold
-            font.letterSpacing: 0.4
-            color: Tema.tenue
-        }
-
         contentItem: ColumnLayout {
             id: contenidoPanel
             spacing: Tema.px(16)
