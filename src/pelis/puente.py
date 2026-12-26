@@ -16,9 +16,7 @@ from .features.reproduccion import Medidor, Pantalla, Reproduccion, capturas
 from . import edicion, metadatos, poster
 from .shared import db
 from .actualizador import Actualizador
-from .catalogo import filmografia, url_poster
-from .modelo_catalogo import ModeloCatalogo
-from .recomendacion import Recomendacion
+from .features.catalogo import ModeloCatalogo, Recomendacion, filmografia, url_poster
 from .trabajo_escaneo import TrabajoEscaneo
 from .shared import nombres
 from .shared.nombres import normalizar

@@ -5,7 +5,7 @@ from PySide6.QtCore import QCoreApplication
 
 from pelis.shared import db
 from pelis import poster
-from pelis.catalogo import url_poster
+from pelis.features.catalogo.catalogo import url_poster
 from pelis.shared.config import Config
 from pelis.shared.errores import ErrorRed
 from pelis.puente import Puente

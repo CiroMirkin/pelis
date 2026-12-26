@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from pelis.recomendacion import Recomendacion
+from pelis.features.catalogo.recomendacion import Recomendacion
 
 
 def fila(**datos):

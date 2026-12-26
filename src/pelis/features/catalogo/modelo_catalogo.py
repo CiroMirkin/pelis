@@ -2,10 +2,10 @@ from datetime import date
 
 from PySide6.QtCore import Property, QAbstractListModel, QModelIndex, Qt, Signal, Slot
 
-from . import metadatos
+from ... import metadatos
 from .catalogo import CLAVES_TARJETA, duraciones, en_periodo, es_incompleta, horas, periodos, tarjeta
-from .ids_globales import id_global
-from .shared.nombres import normalizar
+from ...ids_globales import id_global
+from ...shared.nombres import normalizar
 
 
 class ModeloCatalogo(QAbstractListModel):

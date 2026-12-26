@@ -1,7 +1,7 @@
 from pathlib import Path
 
 from pelis.shared import db
-from pelis.catalogo import duraciones, es_incompleta, filmografia, horas, periodos, tarjeta, url_poster
+from pelis.features.catalogo.catalogo import duraciones, es_incompleta, filmografia, horas, periodos, tarjeta, url_poster
 
 MIN = 60_000
 
