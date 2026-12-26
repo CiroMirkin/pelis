@@ -23,7 +23,7 @@ Page {
     readonly property bool modificado: Object.keys(campos).some(k => campos[k] !== (d[k] || ""))
 
     function cargar() {
-        d = puente.datosEdicion(peliculaId)
+        d = puente.edicion.datosEdicion(peliculaId)
         titulo.text = d.titulo; anio.text = d.anio; pais.text = d.pais; genero.text = d.genero
         director.text = d.director; elenco.text = d.elenco; sinopsis.text = d.sinopsis
     }
@@ -31,7 +31,7 @@ Page {
     function guardar() {
         if (guardando || !modificado) return
         guardando = true
-        errorGuardar = puente.guardarEdicion(peliculaId, campos)
+        errorGuardar = puente.edicion.guardarEdicion(peliculaId, campos)
         guardando = false
         if (errorGuardar === "") {
             const pila = pagina.StackView.view
@@ -41,13 +41,13 @@ Page {
     }
 
     function buscar() {
-        if (busqueda.text.trim() === "" || puente.consultandoImdb) return
+        if (busqueda.text.trim() === "" || puente.edicion.consultandoImdb) return
         candidatos = []
         estadoImdb = ""
         // Un ID o un link reemplaza los datos enseguida: se confirma antes si hay algo que perder
-        const id = puente.imdbIdDe(busqueda.text)
+        const id = puente.edicion.imdbIdDe(busqueda.text)
         if (id) usar(id)
-        else puente.buscarEnImdb(peliculaId, busqueda.text)
+        else puente.edicion.buscarEnImdb(peliculaId, busqueda.text)
     }
 
     function usar(imdbId) {
@@ -62,13 +62,13 @@ Page {
     function aplicar(imdbId) {
         estadoImdb = ""
         traidoDeImdb = false
-        puente.usarImdb(peliculaId, imdbId)
+        puente.edicion.usarImdb(peliculaId, imdbId)
     }
 
     Component.onCompleted: { cargar(); (d.origen === "" ? busqueda : titulo).forceActiveFocus() }
 
     Connections {
-        target: puente
+        target: puente.edicion
         function onImdbRespondio(r) {
             pagina.errorImdb = !!r.error
             if (r.error) {
@@ -166,7 +166,7 @@ Page {
                 spacing: Tema.px(12)
                 Boton {
                     text: "Volver a traer " + pagina.d.imdbId
-                    enabled: pagina.d.conClave === true && !puente.consultandoImdb
+                    enabled: pagina.d.conClave === true && !puente.edicion.consultandoImdb
                     onClicked: pagina.usar(pagina.d.imdbId)
                 }
                 Nota { text: "Reemplaza los datos por los actuales de IMDb." }
@@ -191,7 +191,7 @@ Page {
                 Boton {
                     id: botonBuscar
                     text: "Buscar"
-                    enabled: pagina.d.conClave === true && !puente.consultandoImdb && busqueda.text.trim() !== ""
+                    enabled: pagina.d.conClave === true && !puente.edicion.consultandoImdb && busqueda.text.trim() !== ""
                     onClicked: pagina.buscar()
                 }
             }
@@ -201,13 +201,13 @@ Page {
                 color: Tema.alerta
             }
             RowLayout {
-                visible: puente.consultandoImdb
+                visible: puente.edicion.consultandoImdb
                 spacing: Tema.px(10)
                 BusyIndicator { running: visible; implicitWidth: Tema.px(28); implicitHeight: Tema.px(28) }
                 Nota { text: "Consultando IMDb…" }
             }
             Nota {
-                visible: pagina.estadoImdb !== "" && !puente.consultandoImdb
+                visible: pagina.estadoImdb !== "" && !puente.edicion.consultandoImdb
                 text: pagina.estadoImdb
                 color: pagina.errorImdb ? Tema.alerta : Tema.crema
             }

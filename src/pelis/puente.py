@@ -3,7 +3,6 @@
 import logging
 import random
 import sqlite3
-import threading
 from pathlib import Path
 
 from PySide6.QtCore import (
@@ -12,27 +11,20 @@ from PySide6.QtCore import (
 )
 from PySide6.QtGui import QDesktopServices
 
+from .features.metadatos import Editor, GestorClaves, edicion, metadatos, poster
 from .features.reproduccion import Medidor, Pantalla, Reproduccion, capturas
-from .features.metadatos import edicion, metadatos, poster
 from .shared import db
 from .actualizador import Actualizador
 from .features.catalogo import ModeloCatalogo, Recomendacion, filmografia, url_poster
 from .trabajo_escaneo import TrabajoEscaneo
-from .shared import nombres
 from .shared.nombres import normalizar
-from .features.metadatos import GestorClaves
 from .discos import Discos
 from .volumenes import volumenes_montados
 from .fuente import Fuente
 from .ids_globales import separar
 from .shared.config import texto_de_biblioteca
-from .shared.errores import ErrorRed
-from .features.metadatos import Omdb
-from .features.metadatos import Tmdb
 
 log = logging.getLogger(__name__)
-
-SOLO_LECTURA = "Este disco está en solo lectura: no se puede cambiar nada de sus películas."
 
 
 class Puente(QObject):
@@ -43,10 +35,6 @@ class Puente(QObject):
     recomendadaChanged = Signal()
     duracionMedida = Signal(int, int)
     contadoresChanged = Signal()  # faltantes y sin ver
-    consultandoImdbChanged = Signal()
-    # Resultado de una consulta a IMDb: {error} | {candidatos} | {aplicado, aviso}
-    imdbRespondio = Signal("QVariantMap")
-    _imdbListo = Signal(object)  # desde el hilo de la consulta; se procesa en el de la UI
     bibliotecaChanged = Signal()
     validandoClavesChanged = Signal()
     clavesRespondio = Signal("QVariantMap")
@@ -69,12 +57,10 @@ class Puente(QObject):
         self._trabajo = None
         self._escanear_despues = False  # pidieron escanear mientras corría la importación al abrir
         self._recomendacion = Recomendacion()
-        self._consultando = False
         self._medidor = Medidor(parent=self)
         self._medidor.medida.connect(self._duracion_medida)
         self._medidor.medida.connect(self.duracionMedida)
         self._medidor.tandaTerminada.connect(self._recargar_catalogo)
-        self._imdbListo.connect(self._imdb_listo)
         self._pantalla = Pantalla()
         self._volumenes = volumenes
         self._discos = Discos(config, self._preferencias)
@@ -85,6 +71,9 @@ class Puente(QObject):
         self._reproduccion.vista.connect(self._recargar_catalogo)
         self._reproduccion.salio.connect(self._al_salir_del_reproductor)
         self._reproduccion.abrio.connect(self._al_abrir_reproduccion)
+        self._edicion = Editor(config, self._resolver, parent=self)
+        self._edicion.guardo.connect(self._recargar_catalogo)
+        self._edicion.aplico.connect(self._posters_cambiaron)
         self._discos.sondear(self._volumenes())
         self._avisos_iniciales = self._tomar_avisos()  # se guardan porque la UI todavía no está conectada a `avisoDisco`
         self._recargar_catalogo()
@@ -248,6 +237,10 @@ class Puente(QObject):
     def reproduccion(self):
         return self._reproduccion
 
+    @Property(QObject, constant=True)
+    def edicion(self):
+        return self._edicion
+
     # --- recomendación a pedido ---
 
     @Property("QVariantMap", notify=recomendadaChanged)
@@ -402,83 +395,7 @@ class Puente(QObject):
             p = db.pelicula(fuente.conn, local)
             QDesktopServices.openUrl(QUrl.fromLocalFile(str(fuente.biblioteca / p["video_path"])))
 
-    # --- edición ---
-
-    @Slot(int, result="QVariantMap")
-    def datosEdicion(self, pelicula_id):
-        fuente, local = self._resolver(pelicula_id)
-        p = db.pelicula(fuente.conn, local)
-        return {
-            "titulo": p["titulo"],
-            "anio": str(p["year"] or ""),
-            "sinopsis": p["sinopsis"] or "",
-            "pais": p["pais"] or "",
-            "genero": p["genero"] or "",
-            "director": ", ".join(p["director"]),
-            "elenco": ", ".join(p["actor"]),
-            "imdbId": p["omdb_id"] or "",
-            "origen": p["metadatos_origen"] if p["omdb_estado"] == "encontrada" else "",
-            "carpeta": p["folder_path"],
-            "conClave": bool(self.config.omdb_api_key),
-        }
-
-    @Slot(int, "QVariantMap", result=str)
-    def guardarEdicion(self, pelicula_id, campos):
-        """Guarda el formulario. Devuelve un error para mostrar, o ''."""
-        fuente, local = self._resolver(pelicula_id)
-        if fuente is None or not fuente.escribible:
-            return SOLO_LECTURA
-        try:
-            aviso = edicion.guardar_manual(fuente.conn, fuente.biblioteca, local, campos)
-        except edicion.DatoInvalido as e:
-            return str(e)
-        self._recargar_catalogo()
-        return aviso
-
-    @Property(bool, notify=consultandoImdbChanged)
-    def consultandoImdb(self):
-        return self._consultando
-
-    @Slot(str, result=str)
-    def imdbIdDe(self, texto):
-        """Devuelve '' si no hay ID porque QML no tiene None."""
-        return nombres.imdb_id(texto) or ""
-
-    @Slot(int, str)
-    def buscarEnImdb(self, pelicula_id, texto):
-        """Con un IMDb ID (o un link) trae los datos de esa película; con un título, lista candidatos."""
-        imdb_id = nombres.imdb_id(texto)
-        if imdb_id:
-            self.usarImdb(pelicula_id, imdb_id)
-        elif texto.strip():
-            self._consultar(lambda omdb, tmdb: {"candidatos": edicion.candidatos(omdb, texto)})
-
-    @Slot(int, str)
-    def usarImdb(self, pelicula_id, imdb_id):
-        """Reemplaza los metadatos por los de `imdb_id` (corregir match o resincronizar)."""
-        fuente, local = self._resolver(pelicula_id)
-        if fuente is None or not fuente.escribible:
-            self.imdbRespondio.emit({"error": SOLO_LECTURA})
-            return
-        destino = poster.destino_omdb(fuente.conn, fuente.biblioteca, local, reemplazar=True)
-        idiomas = self.config.idiomas_sinopsis
-
-        def trabajo(omdb, tmdb):
-            datos = omdb.por_id(imdb_id)
-            if datos is None:
-                return {"error": f"IMDb no tiene una película con el ID {imdb_id}."}
-            encontrados, aviso = metadatos.obtener(datos, tmdb, idiomas)
-            bajado = False
-            if destino is not None and encontrados["poster_url"]:
-                try:
-                    destino.parent.mkdir(exist_ok=True)
-                    omdb.bajar_poster(encontrados["poster_url"], destino)
-                    bajado = True
-                except ErrorRed:
-                    pass
-            return {"aplicar": (pelicula_id, encontrados, bajado), "aviso": aviso}
-
-        self._consultar(trabajo)
+    # --- claves ---
 
     @Property(bool, notify=validandoClavesChanged)
     def validandoClaves(self):
@@ -491,43 +408,6 @@ class Puente(QObject):
     @Slot(str, str)
     def guardarClaves(self, omdb, tmdb):
         self._claves.guardar(omdb, tmdb)
-
-    def _consultar(self, trabajo):
-        if self._consultando:
-            return
-        if not self.config.omdb_api_key:
-            self.imdbRespondio.emit({"error": "Falta la clave de OMDb."})
-            return
-        omdb = Omdb(self.config.omdb_api_key)
-        tmdb = Tmdb(self.config.tmdb_api_key) if self.config.tmdb_api_key else None
-        self._consultando = True
-        self.consultandoImdbChanged.emit()
-
-        def correr():
-            try:
-                resultado = trabajo(omdb, tmdb)
-            except ErrorRed as e:
-                resultado = {"error": f"No se pudo consultar IMDb: {e}"}
-            except Exception as e:
-                resultado = {"error": f"{type(e).__name__}: {e}"}
-            self._imdbListo.emit(resultado)
-
-        threading.Thread(target=correr, daemon=True).start()
-
-    def _imdb_listo(self, resultado):
-        self._consultando = False
-        self.consultandoImdbChanged.emit()
-        if "aplicar" in resultado:
-            pelicula_id, encontrados, bajado = resultado.pop("aplicar")
-            fuente, local = self._resolver(pelicula_id)
-            if fuente is None:
-                resultado = {"error": "El disco de esta película ya no está."}
-            else:
-                aviso = edicion.aplicar_omdb(fuente.conn, fuente.biblioteca, local, encontrados, bajado)
-                resultado["aviso"] = "\n\n".join(a for a in (resultado.get("aviso"), aviso) if a)
-                self._posters_cambiaron()
-                resultado["aplicado"] = True
-        self.imdbRespondio.emit(resultado)
 
     # --- faltantes ---
 

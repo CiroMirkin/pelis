@@ -153,7 +153,7 @@ def test_esquema_distinto_es_solo_lectura_y_avisa_una_vez(puente, volumenes, tmp
     assert puente.pelicula(pid)["soloLectura"]
     puente.marcarVista(pid, True)
     assert not tarjeta_de(puente, "Alien")["vista"]
-    assert puente.guardarEdicion(pid, {}).startswith("Este disco está en solo lectura")
+    assert puente.edicion.guardarEdicion(pid, {}).startswith("Este disco está en solo lectura")
     assert len(avisos) == 1 and "solo lectura" in avisos[0]
 
 
@@ -349,8 +349,8 @@ def test_rechaza_traer_datos_de_imdb_para_una_peli_de_un_disco_en_solo_lectura(p
     puente._sondear()
     pid = tarjeta_de(puente, "Alien")["peliculaId"]
     respuestas = []
-    puente.imdbRespondio.connect(respuestas.append)
-    puente.usarImdb(pid, "tt0078748")
+    puente.edicion.imdbRespondio.connect(respuestas.append)
+    puente.edicion.usarImdb(pid, "tt0078748")
     assert len(respuestas) == 1 and "solo lectura" in respuestas[0]["error"]
 
 

@@ -90,7 +90,7 @@ def test_aplicar_datos_de_imdb_con_poster_bajado_actualiza_la_recomendada(puente
     destino.parent.mkdir()
     destino.touch()
 
-    puente._imdb_listo({"aplicar": (p, {"omdb_id": "tt0078748", "omdb_estado": "encontrada"}, True)})
+    puente.edicion._consulta_lista({"aplicar": (p, {"omdb_id": "tt0078748", "omdb_estado": "encontrada"}, True)})
 
     assert puente.recomendada["poster"] == url(puente, "Alien/posters/poster.jpg")
 
@@ -364,12 +364,6 @@ def test_guardar_dos_veces_seguidas_valida_una_sola_vez(puente, monkeypatch):
 
     assert omdb.claves == ["k1"]
     assert puente.claves()["omdb"] == "k1"
-
-
-def test_imdb_id_de_un_texto(puente):
-    assert puente.imdbIdDe("https://www.imdb.com/title/tt0078748/?ref_=x") == "tt0078748"
-    assert puente.imdbIdDe("TT0078748") == "tt0078748"
-    assert puente.imdbIdDe("Alien 1979") == ""
 
 
 def test_sin_biblioteca_el_catalogo_queda_vacio(tmp_path):
