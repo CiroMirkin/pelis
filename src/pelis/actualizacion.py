@@ -13,15 +13,12 @@ import zipfile
 import requests
 
 from . import __version__
+from .errores import ErrorRed
 
 API = "https://api.github.com/repos/CiroMirkin/pelis/releases/latest"  # ignora las pre-releases
 API_TODAS = "https://api.github.com/repos/CiroMirkin/pelis/releases"
 TIMEOUT = 15
 RE_VERSION = re.compile(r"v?(\d+)\.(\d+)\.(\d+)(?:-rc(\d+))?")
-
-
-class ErrorRed(Exception):
-    """No se pudo consultar GitHub (sin conexión, timeout, respuesta rara)."""
 
 
 def clave(version):

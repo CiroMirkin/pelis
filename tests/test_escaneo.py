@@ -5,7 +5,7 @@ import pytest
 
 from pelis import db
 from pelis.escaneo import escanear, importar_sin_red
-from pelis.omdb import ErrorRed
+from pelis.errores import ErrorRed
 
 
 class OmdbFalso:

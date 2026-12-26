@@ -11,6 +11,7 @@ import requests
 from test_actualizacion import Servidor, _esperar
 
 from pelis import actualizacion, instalador
+from pelis.errores import ErrorRed
 
 
 def _release_instalador(version, windows, datos=b"instalador", sumas=None):
@@ -75,7 +76,7 @@ def test_cancelar_o_cortar_la_descarga_no_deja_archivos(con_pkexec, temporal):
     nueva, archivos = _release_instalador("0.2.0", False, datos=os.urandom(300_000))
     with pytest.raises(actualizacion.Cancelado):
         instalador.preparar_instalador(nueva, Servidor(archivos), cancelado=lambda: True, windows=False)
-    with pytest.raises(actualizacion.ErrorRed):
+    with pytest.raises(ErrorRed):
         instalador.preparar_instalador(nueva, Servidor(archivos, corte=requests.ConnectionError("x")), windows=False)
     assert list(temporal.iterdir()) == []
 

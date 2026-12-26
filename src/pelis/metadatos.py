@@ -6,7 +6,7 @@ pelis.json es la copia portátil de lo que está en la base (docs/adr/0001-pelis
 from pathlib import Path
 
 from . import archivo_metadatos, db
-from .omdb import ErrorRed
+from .errores import ErrorRed
 
 # TMDb nombra algunos países distinto que OMDb; se usa el de OMDb para que el filtro los junte y paises.js tenga la bandera
 NOMBRES_PAIS = {"Hong Kong SAR China": "Hong Kong"}

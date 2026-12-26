@@ -1,6 +1,7 @@
 import pytest
 
-from pelis.omdb import ErrorRed, Omdb
+from pelis.errores import ErrorRed
+from pelis.omdb import Omdb
 
 
 class RespuestaFalsa:

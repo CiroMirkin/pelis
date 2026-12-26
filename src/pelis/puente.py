@@ -29,7 +29,8 @@ from .discos import Discos, volumenes_montados
 from .fuente import Fuente
 from .ids_globales import separar
 from .config import texto_de_biblioteca
-from .omdb import ErrorRed, Omdb
+from .errores import ErrorRed
+from .omdb import Omdb
 from .tmdb import Tmdb
 
 log = logging.getLogger(__name__)
@@ -623,7 +624,7 @@ class Puente(QObject):
         def correr():
             try:
                 nueva = actualizacion.buscar(prerelease=self._prerelease)
-            except actualizacion.ErrorRed as e:
+            except ErrorRed as e:
                 log.info("No se pudo buscar actualización al abrir: %s", e)
                 return
             self._actualizacionLista.emit({"nueva": nueva} if nueva else {"alDia": True, "silencioso": True})
@@ -642,7 +643,7 @@ class Puente(QObject):
             try:
                 nueva = actualizacion.buscar(prerelease=self._prerelease)
                 resultado = {"nueva": nueva} if nueva else {"alDia": True}
-            except actualizacion.ErrorRed as e:
+            except ErrorRed as e:
                 log.warning("No se pudo buscar actualización: %s", e)
                 resultado = {"error": "No se pudo consultar GitHub. Revisá la conexión y probá de nuevo."}
             self._actualizacionLista.emit(resultado)
@@ -691,7 +692,7 @@ class Puente(QObject):
                 resultado = {"cancelado": True}
             except actualizacion.ErrorActualizacion as e:
                 resultado = {"error": str(e)}
-            except actualizacion.ErrorRed as e:
+            except ErrorRed as e:
                 log.warning("Falló la descarga de la actualización: %s", e)
                 resultado = {"error": "Se cortó la descarga. Revisá la conexión y probá de nuevo."}
             except Exception as e:

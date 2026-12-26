@@ -6,7 +6,8 @@ from PySide6.QtCore import Property, QObject, Signal
 
 from . import db
 from .config import CLAVES, aplicar_preferencias
-from .omdb import ErrorRed, Omdb
+from .errores import ErrorRed
+from .omdb import Omdb
 from .tmdb import Tmdb
 
 

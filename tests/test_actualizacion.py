@@ -15,6 +15,7 @@ import requests
 
 from pelis import actualizacion
 from pelis.instalacion import Instalacion
+from pelis.errores import ErrorRed
 
 
 @pytest.mark.parametrize("tag, actual, esperado", [
@@ -98,7 +99,7 @@ def test_sin_releases_es_al_dia():
     Sesion(Respuesta(datos={"message": "API rate limit exceeded"})),
 ])
 def test_sin_conexion_o_respuesta_rara(sesion):
-    with pytest.raises(actualizacion.ErrorRed):
+    with pytest.raises(ErrorRed):
         actualizacion.buscar(sesion, actual="0.1.0")
 
 
@@ -209,7 +210,7 @@ def test_hash_distinto_aborta_sin_tocar_nada(tmp_path):
 def test_corte_de_red_a_mitad_deja_todo_como_estaba(tmp_path):
     inst = _instalacion(tmp_path)
     nueva, archivos = _release(inst, "0.2.0", datos=os.urandom(300_000))
-    with pytest.raises(actualizacion.ErrorRed):
+    with pytest.raises(ErrorRed):
         actualizacion.preparar(inst, nueva, Servidor(archivos, corte=requests.ConnectionError("se cortó")))
     assert not inst.descarga.exists()
 

@@ -2,12 +2,10 @@
 
 import requests
 
+from .errores import ErrorRed
+
 URL = "https://www.omdbapi.com/"
 TIMEOUT = 15
-
-
-class ErrorRed(Exception):
-    """No se pudo consultar OMDb (sin conexión, timeout, clave inválida, límite diario...)."""
 
 
 class Omdb:

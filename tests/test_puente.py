@@ -6,7 +6,7 @@ from PySide6.QtCore import QCoreApplication
 from pelis import actualizacion, db, instalacion, instalador, poster
 from pelis.catalogo import url_poster
 from pelis.config import Config
-from pelis.omdb import ErrorRed
+from pelis.errores import ErrorRed
 from pelis.puente import Puente
 
 
