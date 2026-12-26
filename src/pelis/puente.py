@@ -11,15 +11,15 @@ from PySide6.QtCore import (
 )
 from PySide6.QtGui import QDesktopServices
 
+from .features.actualizacion import Actualizador
+from .features.catalogo import ModeloCatalogo, Recomendacion, filmografia, url_poster
 from .features.discos import Discos, Fuente, separar, volumenes_montados
+from .features.escaneo import TrabajoEscaneo
 from .features.metadatos import Editor, GestorClaves, edicion, metadatos, poster
 from .features.reproduccion import Medidor, Pantalla, Reproduccion, capturas
 from .shared import db
-from .features.actualizacion import Actualizador
-from .features.catalogo import ModeloCatalogo, Recomendacion, filmografia, url_poster
-from .features.escaneo import TrabajoEscaneo
-from .shared.texto import normalizar
 from .shared.config import texto_de_biblioteca
+from .shared.texto import normalizar
 
 log = logging.getLogger(__name__)
 
