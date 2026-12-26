@@ -5,7 +5,7 @@ import pytest
 from PySide6.QtCore import QCoreApplication
 
 from pelis.features.metadatos.editor import Editor
-from pelis.fuente import Fuente
+from pelis.features.discos.fuente import Fuente
 from pelis.shared import db
 from pelis.shared.config import Config
 from pelis.shared.errores import ErrorRed

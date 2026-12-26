@@ -1,7 +1,7 @@
 import sqlite3
 from pathlib import Path
 
-from .shared import db
+from ...shared import db
 
 ESPERA_DB = 0.5  # segundos: la db del disco puede estar tomada por su propia app
 TABLAS = ("peliculas", "posters", "personas", "pelicula_personas")

@@ -2,7 +2,7 @@ import pytest
 from PySide6.QtCore import QCoreApplication
 
 from pelis.features.reproduccion.medidor import Medidor
-from pelis.fuente import Fuente
+from pelis.features.discos.fuente import Fuente
 from pelis.shared import db
 
 CIEN_MINUTOS = 100 * 60_000

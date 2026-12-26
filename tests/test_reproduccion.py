@@ -8,8 +8,8 @@ from PySide6.QtGui import QColor, QImage
 from pelis.features.reproduccion import capturas
 from pelis.shared import db
 from pelis.shared.config import Config
-from pelis.fuente import Fuente
-from pelis.ids_globales import separar
+from pelis.features.discos.fuente import Fuente
+from pelis.features.discos.ids_globales import separar
 from pelis.features.reproduccion.reproduccion import Reproduccion
 
 UNA_HORA = 3_600_000

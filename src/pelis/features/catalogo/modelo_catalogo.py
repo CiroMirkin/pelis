@@ -4,7 +4,7 @@ from PySide6.QtCore import Property, QAbstractListModel, QModelIndex, Qt, Signal
 
 from ..metadatos import metadatos
 from .catalogo import CLAVES_TARJETA, duraciones, en_periodo, es_incompleta, horas, periodos, tarjeta
-from ...ids_globales import id_global
+from ..discos import id_global
 from ...shared.texto import normalizar
 
 

@@ -8,7 +8,7 @@ import logging
 import sqlite3
 from pathlib import Path
 
-from .shared import config as configuracion
+from ...shared import config as configuracion
 from .base_disco import abrir_db
 from .entrada_disco import Entrada
 from .fuente import Fuente

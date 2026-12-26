@@ -11,6 +11,7 @@ from PySide6.QtCore import (
 )
 from PySide6.QtGui import QDesktopServices
 
+from .features.discos import Discos, Fuente, separar, volumenes_montados
 from .features.metadatos import Editor, GestorClaves, edicion, metadatos, poster
 from .features.reproduccion import Medidor, Pantalla, Reproduccion, capturas
 from .shared import db
@@ -18,10 +19,6 @@ from .actualizador import Actualizador
 from .features.catalogo import ModeloCatalogo, Recomendacion, filmografia, url_poster
 from .trabajo_escaneo import TrabajoEscaneo
 from .shared.texto import normalizar
-from .discos import Discos
-from .volumenes import volumenes_montados
-from .fuente import Fuente
-from .ids_globales import separar
 from .shared.config import texto_de_biblioteca
 
 log = logging.getLogger(__name__)
