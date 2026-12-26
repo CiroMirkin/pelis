@@ -126,14 +126,6 @@ Page {
         }
     }
 
-    // Rótulo de sección y de campo, como en el detalle
-    component Rotulo: Text {
-        font.family: Tema.rotulo
-        font.pixelSize: Tema.px(13)
-        font.weight: Font.DemiBold
-        font.letterSpacing: 0.3
-        color: Tema.tenue
-    }
     component Titulo: Text {
         font.family: Tema.rotulo
         font.pixelSize: Tema.px(22)

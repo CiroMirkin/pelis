@@ -40,15 +40,6 @@ Page {
         font.letterSpacing: 0.3
         color: Tema.tenue
     }
-    component Rotulo: Text {
-        Layout.alignment: Qt.AlignTop
-        Layout.topMargin: Tema.px(2)
-        font.family: Tema.rotulo
-        font.pixelSize: Tema.px(13)
-        font.weight: Font.DemiBold
-        font.letterSpacing: 0.3
-        color: Tema.tenue
-    }
 
     // Nombres separados por comas; los que están en otras películas de la biblioteca llevan a su listado
     component Personas: Flow {
@@ -426,9 +417,9 @@ Page {
                     columnSpacing: Tema.px(18)
                     rowSpacing: Tema.px(10)
 
-                    Rotulo { visible: pagina.directores.length > 0; text: "Dirección" }
+                    Rotulo { visible: pagina.directores.length > 0; Layout.alignment: Qt.AlignTop; Layout.topMargin: Tema.px(2); text: "Dirección" }
                     Personas { visible: pagina.directores.length > 0; personas: pagina.directores }
-                    Rotulo { visible: pagina.actores.length > 0; text: "Elenco" }
+                    Rotulo { visible: pagina.actores.length > 0; Layout.alignment: Qt.AlignTop; Layout.topMargin: Tema.px(2); text: "Elenco" }
                     Personas { visible: pagina.actores.length > 0; personas: pagina.actores }
                 }
             }
@@ -443,7 +434,7 @@ Page {
             width: fila.width
             spacing: Tema.px(14)
 
-            Rotulo { text: "Capturas" }
+            Rotulo { Layout.alignment: Qt.AlignTop; Layout.topMargin: Tema.px(2); text: "Capturas" }
             Flow {
                 id: grillaCapturas
                 readonly property int celda: Tema.px(160)
