@@ -196,6 +196,11 @@ def test_coproduccion_toma_el_pais_de_origen_de_tmdb():
     assert m["pais"] == "United States of America"
 
 
+def test_pais_de_tmdb_se_normaliza_como_el_de_omdb():
+    m, _ = metadatos.obtener(DATOS_ALIEN, TmdbFalso(pais="Hong Kong SAR China"), ["es-MX"])
+    assert m["pais"] == "Hong Kong"
+
+
 def test_sin_tmdb_el_pais_es_el_primero_de_omdb():
     m, _ = metadatos.obtener(DATOS_ALIEN, None, ["es-MX"])
     assert m["pais"] == "UK"

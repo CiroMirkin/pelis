@@ -106,13 +106,13 @@ def test_sin_pais_de_origen_usa_el_primero_de_produccion():
     assert tmdb.pais("tt0086541") == "Canada"
 
 
-def test_hong_kong_sar_china_de_tmdb_se_llama_hong_kong_como_en_omdb():
+def test_devuelve_el_nombre_de_pais_crudo_de_tmdb():
     tmdb = tmdb_respondiendo({
         FIND_VIDEODROME: {"movie_results": [{"id": 837}]},
         PELI_VIDEODROME: {"origin_country": ["HK"], "production_countries": [
             {"iso_3166_1": "HK", "name": "Hong Kong SAR China"}, {"iso_3166_1": "FR", "name": "France"}]},
     })
-    assert tmdb.pais("tt0086541") == "Hong Kong"
+    assert tmdb.pais("tt0086541") == "Hong Kong SAR China"
 
 
 def test_peli_que_tmdb_no_tiene_no_tiene_pais():

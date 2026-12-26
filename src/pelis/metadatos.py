@@ -39,7 +39,7 @@ def obtener(datos_omdb, tmdb, idiomas):
         return m, aviso_tmdb_caido(e)
     if texto:
         m["sinopsis"], m["sinopsis_idioma"] = texto, idioma
-    m["pais"] = pais or m["pais"]
+    m["pais"] = nombre_pais(pais) or m["pais"]
     return m, ""
 
 
