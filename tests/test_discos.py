@@ -359,8 +359,10 @@ def test_no_mide_la_duracion_de_una_peli_de_un_disco_en_solo_lectura(puente, vol
     en_solo_lectura(disco)
     volumenes.montados = [(disco, "Disco")]
     puente._sondear()
+    pedidos = []
+    puente._medidor._cargar = lambda ruta, listo: pedidos.append(ruta)
     puente.pelicula(tarjeta_de(puente, "Alien")["peliculaId"])
-    assert puente._midiendo == set()
+    assert not pedidos
 
 
 def test_ordena_juntas_las_pelis_de_la_compu_y_del_disco_con_las_vistas_al_final(puente, volumenes, tmp_path):

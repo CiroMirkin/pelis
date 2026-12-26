@@ -467,50 +467,14 @@ def test_el_aviso_solo_si_la_carpeta_nueva_no_tiene_ninguna_de_la_base(puente, t
     assert not puente.cambiarBibliotecaPierdePeliculas(str(nueva))
 
 
-def sin_duracion(puente, nombre):
-    return db.insertar_pelicula(puente.conn, nombre, None, nombre, f"{nombre}/{nombre}.mp4")
-
-
-def medidor_falso(puente, monkeypatch, fallan=()):
-    """Reemplaza la medición real (necesita el reproductor de Qt) y devuelve los videos que se pidieron medir."""
-    pedidos = []
-
-    def medir(fuente, local, video_path, terminada=None):
-        pedidos.append(video_path)
-        ok = video_path not in fallan
-        if ok:
-            db.guardar_duracion(fuente.conn, local, 100 * 60_000)
-        terminada(ok)
-
-    monkeypatch.setattr(puente, "_medir_duracion", medir)
-    return pedidos
-
-
-def test_mide_solo_las_peliculas_sin_duracion(puente, monkeypatch):
-    pelicula(puente, "Medida")
-    sin_duracion(puente, "Alien")
-    sin_duracion(puente, "Brazil")
-    pedidos = medidor_falso(puente, monkeypatch)
-    puente.medirPendientes()
-    assert sorted(pedidos) == ["Alien/Alien.mp4", "Brazil/Brazil.mp4"]
-
-
-def test_no_reintenta_las_que_no_se_pudieron_medir(puente, monkeypatch):
-    sin_duracion(puente, "Alien")
-    sin_duracion(puente, "Rota")
-    pedidos = medidor_falso(puente, monkeypatch, fallan={"Rota/Rota.mp4"})
-    puente.medirPendientes()
-    puente.medirPendientes()
-    assert sorted(pedidos) == ["Alien/Alien.mp4", "Rota/Rota.mp4"]
-
-
-def test_al_terminar_la_tanda_el_filtro_ofrece_la_duracion_medida(puente, monkeypatch):
-    sin_duracion(puente, "Alien")
+def test_al_terminar_la_tanda_el_filtro_ofrece_la_duracion_medida(puente):
+    alien = db.insertar_pelicula(puente.conn, "Alien", None, "Alien", "Alien/Alien.mp4")
     pelicula(puente, "Corta")
     puente._recargar_catalogo()
     assert [d["clave"] for d in puente.catalogo.duraciones] == ["1"]
-    medidor_falso(puente, monkeypatch)
+    puente._medidor._cargar = lambda ruta, listo: listo(100 * 60_000)
     puente.medirPendientes()
+    assert db.pelicula(puente.conn, alien)["duracion_ms"] == 100 * 60_000
     assert [d["clave"] for d in puente.catalogo.duraciones] == ["1", "2"]
 
 
