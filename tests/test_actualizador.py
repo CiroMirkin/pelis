@@ -6,8 +6,8 @@ from PySide6.QtCore import QCoreApplication
 
 from pelis import descarga
 from pelis.actualizador import Actualizador
-from pelis.config import Config
-from pelis.errores import ErrorRed
+from pelis.shared.config import Config
+from pelis.shared.errores import ErrorRed
 
 
 @pytest.fixture

@@ -5,7 +5,7 @@ from PySide6.QtCore import Property, QAbstractListModel, QModelIndex, Qt, Signal
 from . import metadatos
 from .catalogo import CLAVES_TARJETA, duraciones, en_periodo, es_incompleta, horas, periodos, tarjeta
 from .ids_globales import id_global
-from .nombres import normalizar
+from .shared.nombres import normalizar
 
 
 class ModeloCatalogo(QAbstractListModel):

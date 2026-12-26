@@ -3,10 +3,11 @@ import time
 import pytest
 from PySide6.QtCore import QCoreApplication
 
-from pelis import db, poster
+from pelis.shared import db
+from pelis import poster
 from pelis.catalogo import url_poster
-from pelis.config import Config
-from pelis.errores import ErrorRed
+from pelis.shared.config import Config
+from pelis.shared.errores import ErrorRed
 from pelis.puente import Puente
 
 

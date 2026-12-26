@@ -3,7 +3,8 @@
 Cada cambio se guarda con `metadatos`, en la base y en el pelis.json de la carpeta, así sobrevive a una base nueva.
 """
 
-from . import db, metadatos, nombres, poster
+from .shared import db, nombres
+from . import metadatos, poster
 
 
 class DatoInvalido(Exception):

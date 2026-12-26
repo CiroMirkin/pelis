@@ -13,22 +13,23 @@ from PySide6.QtCore import (
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtMultimedia import QMediaPlayer
 
-from . import capturas, db, edicion, metadatos, pantalla, poster
+from . import capturas, edicion, metadatos, pantalla, poster
+from .shared import db
 from .actualizador import Actualizador
 from .catalogo import filmografia, url_poster
 from .modelo_catalogo import ModeloCatalogo
 from .recomendacion import Recomendacion
 from .reproductor import Reproduccion
 from .trabajo_escaneo import TrabajoEscaneo
-from . import nombres
-from .nombres import normalizar
+from .shared import nombres
+from .shared.nombres import normalizar
 from .claves import GestorClaves
 from .discos import Discos
 from .volumenes import volumenes_montados
 from .fuente import Fuente
 from .ids_globales import separar
-from .config import texto_de_biblioteca
-from .errores import ErrorRed
+from .shared.config import texto_de_biblioteca
+from .shared.errores import ErrorRed
 from .omdb import Omdb
 from .tmdb import Tmdb
 

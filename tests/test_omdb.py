@@ -1,6 +1,6 @@
 import pytest
 
-from pelis.errores import ErrorRed
+from pelis.shared.errores import ErrorRed
 from pelis.omdb import Omdb
 
 

@@ -5,8 +5,9 @@ import pytest
 from PySide6.QtCore import QCoreApplication, QSettings, QUrl
 from PySide6.QtGui import QColor, QImage
 
-from pelis import capturas, db
-from pelis.config import Config
+from pelis import capturas
+from pelis.shared import db
+from pelis.shared.config import Config
 from pelis.fuente import Fuente
 from pelis.ids_globales import separar
 from pelis.reproductor import Reproduccion

@@ -2,7 +2,7 @@ import pytest
 import requests
 
 from pelis import actualizacion
-from pelis.errores import ErrorRed
+from pelis.shared.errores import ErrorRed
 
 
 @pytest.mark.parametrize("tag, actual, esperado", [

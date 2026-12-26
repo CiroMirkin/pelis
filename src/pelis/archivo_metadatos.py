@@ -9,7 +9,7 @@
 import json
 import os
 
-from . import nombres
+from .shared import nombres
 
 NOMBRE = "pelis.json"
 VERSION = 1

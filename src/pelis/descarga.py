@@ -3,7 +3,7 @@ import hashlib
 import requests
 
 from .actualizacion import TIMEOUT
-from .errores import ErrorRed
+from .shared.errores import ErrorRed
 
 CHUNK = 1 << 16
 

@@ -1,6 +1,6 @@
 """Las reglas de Progreso, Vista y arranque mientras se reproduce, sin Qt para que se testeen sin el reproductor."""
 
-from . import db
+from .shared import db
 
 PROGRESO_MINIMO_MS = 3 * 60 * 1000  # para que abrir una peli y mirar el arranque no la deje empezada
 

@@ -1,4 +1,4 @@
-from pelis import db
+from pelis.shared import db
 
 
 def test_catalogo_pone_primero_las_en_progreso_y_al_final_las_vistas():

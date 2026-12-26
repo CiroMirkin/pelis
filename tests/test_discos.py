@@ -4,8 +4,8 @@ import sys
 import pytest
 from PySide6.QtCore import QCoreApplication, QTimer
 
-from pelis import db
-from pelis.config import Config
+from pelis.shared import db
+from pelis.shared.config import Config
 from pelis.ids_globales import INTERVALO, separar
 from pelis.puente import Puente
 

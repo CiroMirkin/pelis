@@ -1,7 +1,7 @@
 import pytest
 from PySide6.QtCore import QSettings
 
-from pelis import config as cfg
+from pelis.shared import config as cfg
 
 
 def preferencias(app_dir):

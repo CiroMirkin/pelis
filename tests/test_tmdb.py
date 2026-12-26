@@ -1,7 +1,7 @@
 import pytest
 import requests
 
-from pelis.errores import ErrorRed
+from pelis.shared.errores import ErrorRed
 from pelis.tmdb import Tmdb
 
 

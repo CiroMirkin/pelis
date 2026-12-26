@@ -11,7 +11,7 @@ import requests
 from test_reemplazo import Servidor, _esperar
 
 from pelis import descarga, instalador
-from pelis.errores import ErrorRed
+from pelis.shared.errores import ErrorRed
 
 
 def _release_instalador(version, windows, datos=b"instalador", sumas=None):

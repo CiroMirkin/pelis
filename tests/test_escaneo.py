@@ -3,9 +3,9 @@ import shutil
 
 import pytest
 
-from pelis import db
+from pelis.shared import db
 from pelis.escaneo import escanear, importar_sin_red
-from pelis.errores import ErrorRed
+from pelis.shared.errores import ErrorRed
 
 
 class OmdbFalso:

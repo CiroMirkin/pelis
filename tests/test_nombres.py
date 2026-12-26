@@ -1,6 +1,6 @@
 import pytest
 
-from pelis.nombres import anio_valido, idioma_de, imdb_id, separar_anio, normalizar, parsear_carpeta, parsear_video
+from pelis.shared.nombres import anio_valido, idioma_de, imdb_id, separar_anio, normalizar, parsear_carpeta, parsear_video
 
 
 @pytest.mark.parametrize("nombre, esperado", [

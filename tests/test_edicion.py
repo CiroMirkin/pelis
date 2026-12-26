@@ -2,7 +2,8 @@ import json
 
 import pytest
 
-from pelis import archivo_metadatos, db, edicion, metadatos, poster
+from pelis import archivo_metadatos, edicion, metadatos, poster
+from pelis.shared import db
 from pelis.escaneo import escanear, importar_sin_red
 
 from test_escaneo import DATOS_ALIEN, OmdbFalso, carpeta

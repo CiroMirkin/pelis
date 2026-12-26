@@ -3,9 +3,10 @@ import threading
 
 from PySide6.QtCore import Property, QBuffer, QObject, QUrl, Signal, Slot
 
-from . import capturas, db, subtitulos
+from . import capturas, subtitulos
+from .shared import db
 from .linea_subtitulos import Linea
-from .nombres import idioma_de
+from .shared.nombres import idioma_de
 from .reproduccion import Sesion
 
 log = logging.getLogger(__name__)

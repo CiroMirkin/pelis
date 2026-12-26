@@ -1,6 +1,7 @@
 import pytest
 
-from pelis import db, poster
+from pelis.shared import db
+from pelis import poster
 
 
 @pytest.fixture

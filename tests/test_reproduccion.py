@@ -1,6 +1,6 @@
 import pytest
 
-from pelis import db
+from pelis.shared import db
 from pelis.reproduccion import Sesion
 
 UNA_HORA = 3_600_000

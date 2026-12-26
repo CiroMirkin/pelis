@@ -2,7 +2,8 @@ from dataclasses import asdict
 
 from PySide6.QtCore import QObject, Signal, Slot
 
-from . import db, poster
+from .shared import db
+from . import poster
 from .escaneo import escanear, importar_sin_red
 from .omdb import Omdb
 from .tmdb import Tmdb

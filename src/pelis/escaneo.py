@@ -2,10 +2,11 @@
 
 from pathlib import Path
 
-from . import archivo_metadatos, db, metadatos, poster
+from . import archivo_metadatos, metadatos, poster
+from .shared import db
 from .informe_escaneo import Informe
-from .nombres import parsear_carpeta, parsear_video
-from .errores import ErrorRed
+from .shared.nombres import parsear_carpeta, parsear_video
+from .shared.errores import ErrorRed
 
 EXTENSIONES_VIDEO = {".mkv", ".mp4", ".avi", ".m4v", ".mov", ".wmv", ".ts", ".webm"}
 

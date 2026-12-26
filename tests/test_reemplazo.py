@@ -15,7 +15,7 @@ import requests
 
 from pelis import descarga, reemplazo
 from pelis.instalacion import Instalacion
-from pelis.errores import ErrorRed
+from pelis.shared.errores import ErrorRed
 
 RAIZ_REPO = Path(__file__).resolve().parent.parent
 
