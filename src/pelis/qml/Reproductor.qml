@@ -46,7 +46,7 @@ Page {
 
     readonly property var opcionesAudio: player.audioTracks.map((md, i) => opcionPista(md, i, "Pista"))
     readonly property var opcionesSubs: [{ nombre: "Sin subtítulos", detalle: "" }]
-        .concat((info.externos || []).map(n => ({ nombre: idiomas[puente.idiomaDe(n)] || "Archivo de subtítulos", detalle: n })))
+        .concat((info.externos || []).map(n => ({ nombre: idiomas[puente.reproduccion.idiomaDe(n)] || "Archivo de subtítulos", detalle: n })))
         .concat(player.subtitleTracks.map((md, i) => opcionPista(md, i, "Subtítulo")))
     property int indiceSubs: 0
 
@@ -67,7 +67,7 @@ Page {
     }
 
     function salir() {
-        puente.reproduccionSalio(player.position)
+        puente.reproduccion.reproduccionSalio(player.position)
         player.stop()
         pagina.StackView.view.pop()
     }
@@ -80,8 +80,8 @@ Page {
     }
 
     function cambiarVolumen(delta) {
-        puente.volumen = Math.max(0, Math.min(1, Math.round((puente.volumen + delta) * 20) / 20))
-        puente.silenciado = false
+        puente.reproduccion.volumen = Math.max(0, Math.min(1, Math.round((puente.reproduccion.volumen + delta) * 20) / 20))
+        puente.reproduccion.silenciado = false
         mostrarControles()
     }
 
@@ -96,15 +96,15 @@ Page {
         errorSubs.text = ""
         if (indice <= 0) {
             modoSubs = 0
-            puente.cargarExterno(-1)
+            puente.reproduccion.cargarExterno(-1)
             player.activeSubtitleTrack = -1
         } else if (indice <= nExt) {
             modoSubs = 1
             player.activeSubtitleTrack = -1
-            errorSubs.text = puente.cargarExterno(indice - 1)
+            errorSubs.text = puente.reproduccion.cargarExterno(indice - 1)
         } else {
             modoSubs = 2
-            puente.cargarExterno(-1)
+            puente.reproduccion.cargarExterno(-1)
             player.activeSubtitleTrack = indice - 1 - nExt
         }
         revisionExterno++
@@ -113,10 +113,10 @@ Page {
 
     // QtMultimedia vuelve a emitir LoadedMedia al cambiar de pista entonces la sesión contesta {} desde la segunda carga
     function cargaInicial() {
-        const arranque = puente.reproduccionCargo(player.duration)
+        const arranque = puente.reproduccion.reproduccionCargo(player.duration)
         if (arranque.desde === undefined)
             return
-        const e = puente.eleccionInicial(player.audioTracks.map(pista), player.subtitleTracks.map(pista))
+        const e = puente.reproduccion.eleccionInicial(player.audioTracks.map(pista), player.subtitleTracks.map(pista))
         if (e.audio >= 0)
             player.activeAudioTrack = e.audio
         if (e.subTipo === "externo")
@@ -131,7 +131,7 @@ Page {
     }
 
     Component.onCompleted: {
-        info = puente.abrir(peliculaId, inicio)
+        info = puente.reproduccion.abrir(peliculaId, inicio)
         player.source = info.url
     }
 
@@ -143,12 +143,12 @@ Page {
     // onDestruction porque ahí el player ya no es confiable
     Connections {
         target: Window.window
-        function onClosing() { puente.reproduccionSalio(player.position) }
+        function onClosing() { puente.reproduccion.reproduccionSalio(player.position) }
     }
 
     Component.onDestruction: {
         puente.mantenerPantalla(false)
-        puente.salioDelReproductor()
+        puente.reproduccion.salioDelReproductor()
     }
 
     MediaPlayer {
@@ -156,21 +156,21 @@ Page {
         videoOutput: video
         audioOutput: AudioOutput {
             // El deslizador va en escala de percepción; la salida espera amplitud lineal
-            volume: Math.pow(puente.volumen, 3)
-            muted: puente.silenciado
+            volume: Math.pow(puente.reproduccion.volumen, 3)
+            muted: puente.reproduccion.silenciado
         }
         onErrorOccurred: (error, errorString) => { errorVideo.text = "No se pudo reproducir: " + errorString }
         onMediaStatusChanged: {
             if (mediaStatus === MediaPlayer.LoadedMedia)
                 pagina.cargaInicial()
             else if (mediaStatus === MediaPlayer.EndOfMedia)
-                puente.reproduccionTermino()
+                puente.reproduccion.reproduccionTermino()
         }
         onPlaybackStateChanged: {
             if (playbackState === MediaPlayer.PlayingState)
-                puente.reproduccionReanudo()
+                puente.reproduccion.reproduccionReanudo()
             if (playbackState === MediaPlayer.PausedState) {
-                puente.reproduccionPauso(player.position)
+                puente.reproduccion.reproduccionPauso(player.position)
                 pagina.mostrarControles()
             }
         }
@@ -190,10 +190,10 @@ Page {
         anchors.bottomMargin: pagina.controlesVisibles ? barra.height + 16 : 48
         width: parent.width * 0.85
         height: textoSubs.height
-        readonly property real tamano: Math.max(20, pagina.height / 24) * puente.subsTamano
+        readonly property real tamano: Math.max(20, pagina.height / 24) * puente.reproduccion.subsTamano
         // Contorno negro fijo de 5 px que se dibuja con copias desplazadas porque el Text.Outline de Qt es de 1 px
         readonly property real grosor: 5
-        readonly property string contenido: pagina.modoSubs === 1 ? (pagina.revisionExterno, puente.textoEn(player.position)) : ""
+        readonly property string contenido: pagina.modoSubs === 1 ? (pagina.revisionExterno, puente.reproduccion.textoEn(player.position)) : ""
 
         component Linea: Text {
             width: subsExternos.width
@@ -214,7 +214,7 @@ Page {
                 y: Math.round(Math.sin(index * Math.PI / 8) * subsExternos.grosor)
             }
         }
-        Linea { id: textoSubs; color: puente.subsColor }
+        Linea { id: textoSubs; color: puente.reproduccion.subsColor }
     }
 
     Label {
@@ -254,7 +254,7 @@ Page {
         avisoCaptura.text = "Capturando…"
         avisoCaptura.color = Tema.tenue
         avisoCaptura.opacity = 1
-        puente.capturar(video.videoSink, player.position)
+        puente.reproduccion.capturar(video.videoSink, player.position)
     }
 
     Connections {
@@ -263,6 +263,10 @@ Page {
             player.pause()
             errorVideo.text = "Se sacó el disco " + etiqueta
         }
+    }
+
+    Connections {
+        target: puente.reproduccion
         function onCapturaGuardada(ok) {
             avisoCaptura.text = ok ? "Captura" : "Captura fallida"
             avisoCaptura.color = ok ? Tema.tenue : Tema.alerta
@@ -409,22 +413,22 @@ Page {
                 Boton {
                     Layout.leftMargin: Tema.px(12)
                     soloIcono: true
-                    icono: puente.silenciado || puente.volumen === 0 ? "silencio" : "volumen"
-                    text: puente.silenciado ? "Activar sonido" : "Silenciar"
+                    icono: puente.reproduccion.silenciado || puente.reproduccion.volumen === 0 ? "silencio" : "volumen"
+                    text: puente.reproduccion.silenciado ? "Activar sonido" : "Silenciar"
                     focusPolicy: Qt.NoFocus
-                    onClicked: puente.silenciado = !puente.silenciado
+                    onClicked: puente.reproduccion.silenciado = !puente.reproduccion.silenciado
                 }
                 Slider {
                     Layout.preferredWidth: Tema.px(120)
                     from: 0
                     to: 1
                     focusPolicy: Qt.NoFocus
-                    value: pressed ? value : (puente.silenciado ? 0 : puente.volumen)
-                    onMoved: { puente.volumen = value; puente.silenciado = false }
+                    value: pressed ? value : (puente.reproduccion.silenciado ? 0 : puente.reproduccion.volumen)
+                    onMoved: { puente.reproduccion.volumen = value; puente.reproduccion.silenciado = false }
                 }
                 Text {
                     Layout.preferredWidth: Tema.px(44)
-                    text: puente.silenciado ? "—" : Math.round(puente.volumen * 100) + "%"
+                    text: puente.reproduccion.silenciado ? "—" : Math.round(puente.reproduccion.volumen * 100) + "%"
                     color: Tema.tenue
                     font.family: Tema.rotulo
                     font.pixelSize: Tema.px(15)
@@ -544,12 +548,12 @@ Page {
         }
 
         // Estilo de subtítulos: global, se guarda en preferencias.ini
-        readonly property int porcentaje: Math.round(puente.subsTamano * 100)
+        readonly property int porcentaje: Math.round(puente.reproduccion.subsTamano * 100)
         readonly property int porcentajeMinimo: 50
         readonly property int porcentajeMaximo: 200
         readonly property var colores: ["#ffffff", "#ffe14d", "#66e0ff", "#7dff8a", "#ff9ad5"]
         function cambiarTamano(paso) {
-            puente.subsTamano = Math.max(porcentajeMinimo, Math.min(porcentajeMaximo, porcentaje + paso)) / 100
+            puente.reproduccion.subsTamano = Math.max(porcentajeMinimo, Math.min(porcentajeMaximo, porcentaje + paso)) / 100
         }
 
         component Rotulo: Text {
@@ -634,7 +638,7 @@ Page {
                     model: panel.colores
                     delegate: Rectangle {
                         required property string modelData
-                        readonly property bool elegido: modelData.toLowerCase() === puente.subsColor.toLowerCase()
+                        readonly property bool elegido: modelData.toLowerCase() === puente.reproduccion.subsColor.toLowerCase()
                         width: Tema.px(26)
                         height: width
                         radius: width / 2
@@ -645,7 +649,7 @@ Page {
                             anchors.fill: parent
                             anchors.margins: -Tema.px(4)
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: puente.subsColor = parent.modelData
+                            onClicked: puente.reproduccion.subsColor = parent.modelData
                         }
                     }
                 }
@@ -670,7 +674,7 @@ Page {
     Shortcut { enabled: pagina.activa; sequence: "Ctrl+Right"; onActivated: pagina.saltar(60000) }
     Shortcut { enabled: pagina.activa; sequence: "Up"; onActivated: pagina.cambiarVolumen(0.05) }
     Shortcut { enabled: pagina.activa; sequence: "Down"; onActivated: pagina.cambiarVolumen(-0.05) }
-    Shortcut { enabled: pagina.activa; sequence: "M"; onActivated: { puente.silenciado = !puente.silenciado; pagina.mostrarControles() } }
+    Shortcut { enabled: pagina.activa; sequence: "M"; onActivated: { puente.reproduccion.silenciado = !puente.reproduccion.silenciado; pagina.mostrarControles() } }
     Shortcut { enabled: pagina.activa; sequence: "F"; onActivated: botonPantalla.alternar() }
     Shortcut { enabled: pagina.activa && !panel.visible && !info.soloLectura; sequence: "."; autoRepeat: false; onActivated: pagina.capturar() }
     // Retroceso siempre vuelve y no hace antes lo que hace Esc, como cerrar el panel o salir de pantalla completa

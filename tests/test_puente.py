@@ -28,7 +28,7 @@ def puente(tmp_path):
     p = Puente(Config(tmp_path, biblioteca, "", "", [], "", ""), volumenes=lambda: [])
     esperar_importacion(p)
     yield p
-    p.conn.close()
+    p.cerrar()
 
 
 def test_el_puente_expone_el_actualizador(puente):
@@ -156,8 +156,8 @@ def vista_en_catalogo(puente, pelicula_id):
 
 
 def reproducir(puente, pelicula_id, visita_ms=-1):
-    puente.abrir(pelicula_id, visita_ms)
-    return puente.reproduccionCargo(3_600_000)
+    puente.reproduccion.abrir(pelicula_id, visita_ms)
+    return puente.reproduccion.reproduccionCargo(3_600_000)
 
 
 def test_pausar_no_recarga_el_catalogo(puente):
@@ -165,7 +165,7 @@ def test_pausar_no_recarga_el_catalogo(puente):
     reproducir(puente, p)
     recargas = contar_recargas(puente)
 
-    puente.reproduccionPauso(300_000)
+    puente.reproduccion.reproduccionPauso(300_000)
 
     assert recargas == []
     assert db.pelicula(puente.conn, p)["progreso_ms"] == 300_000
@@ -177,7 +177,7 @@ def test_empezar_la_recomendada_la_cierra(puente):
     assert puente.recomendada["id"] == p
     reproducir(puente, p)
 
-    puente.reproduccionPauso(300_000)
+    puente.reproduccion.reproduccionPauso(300_000)
 
     assert puente.recomendada == {}
 
@@ -187,24 +187,34 @@ def test_llegar_al_final_recarga_el_catalogo_con_la_pelicula_vista(puente):
     importar(puente)
     reproducir(puente, p)
 
-    puente.reproduccionTermino()
+    puente.reproduccion.reproduccionTermino()
 
     assert vista_en_catalogo(puente, p)
 
 
-def test_una_visita_arranca_pausada_en_la_posicion_pedida(puente):
+def test_la_duracion_medida_al_cargar_llega_a_la_recomendada(puente):
     p = pelicula(puente, "Alien")
+    puente.recomendar()
+    assert puente.recomendada["duracion"] == 1000
+    avisos = []
+    puente.recomendadaChanged.connect(lambda: avisos.append(puente.recomendada["duracion"]))
 
-    assert reproducir(puente, p, visita_ms=600_000) == {"desde": 600_000, "pausada": True}
-    assert puente.reproduccionCargo(3_600_000) == {}
+    reproducir(puente, p)
+
+    assert puente.recomendada["duracion"] == 3_600_000
+    assert avisos == [3_600_000]
 
 
-def test_salir_del_reproductor_recarga_el_catalogo(puente):
+def test_salir_del_reproductor_recarga_el_catalogo_una_vez_con_el_progreso_guardado(puente):
+    p = pelicula(puente, "Alien")
+    reproducir(puente, p)
+    puente.reproduccion.reproduccionSalio(300_000)
     recargas = contar_recargas(puente)
 
-    puente.salioDelReproductor()
+    puente.reproduccion.salioDelReproductor()
 
     assert recargas == [True]
+    assert next(f for f in puente.catalogo._filas if f["peliculaId"] == p)["progreso"] == 300_000 / 3_600_000
 
 
 def esperar_claves(puente, segundos=5):

@@ -1,0 +1,17 @@
+# 06: Reproduccion como QObject propio (S1, reproducción)
+
+**Qué construye:** Un QObject nuevo dueño de la película en curso, expuesto por Puente como `puente.reproduccion` igual que `puente.catalogo`, con `Sesion`, `Linea`, la elección de pistas de subtítulos y `capturas` tal como existen. QML lo usa como `puente.reproduccion.*`. Puente queda como el lugar donde se conectan las señales de reproducción con la Recomendada y el catálogo.
+
+**Bloqueado por:** 05 — Actualizador como QObject propio
+
+Status: done
+
+- [x] Reproduccion expone los slots `abrir`, `capturar`, `eleccionInicial`, `reproduccionCargo`, `reproduccionPauso`, `reproduccionReanudo`, `reproduccionTermino`, `reproduccionSalio`, `salioDelReproductor`, `cargarExterno`, `textoEn` e `idiomaDe`; las propiedades `volumen`, `silenciado`, `subsTamano` y `subsColor`; y conserva los avisos que ya escucha QML (`capturaGuardada`, `externoChanged`, cambio de volumen y cambio de estilo de subtítulos).
+- [x] Para abrir una película recibe de Puente cómo resolver un id de la UI a su Fuente (conexión, biblioteca y si es escribible) y las preferencias (QSettings) desde afuera. No conoce los discos.
+- [x] Avisa a Puente por señales: `empezo(id_ui)` cuando la Sesion devuelve un resultado, `duracionMedida(id_ui, ms)` cuando carga con una duración mayor que 0, `vista()` cuando el resultado es «vista», y `salio()` cuando se cierra el reproductor. Expone si hay una película en curso.
+- [x] Reproduccion expone un slot chico para dejar de escribir cuando se saca el disco en plena reproducción, y la sesión abierta deja de guardar Progreso sin perder el aviso de disco sacado. (Decisión tomada al revisar el spec.)
+- [x] Puente crea Reproduccion, la expone como propiedad constante `reproduccion` y la cierra en `cerrar`. Conecta `empezo` y `duracionMedida` con la Recomendada, y `vista` y `salio` con la recarga del catálogo. Al recibir `salio` programa el sondeo de discos 10 segundos después. Borra los slots, propiedades y señales que se fueron, sin reenvíos.
+- [x] El QML del reproductor (y lo que corresponda del catálogo y del visor) pasa a `puente.reproduccion.*` sin cambiar lo que hace, conservando los nombres camelCase. Verificado en la app: abrir una película, pausar, reanudar, terminar, salir, elegir un subtítulo externo o ninguno, recordar volumen y estilo de subtítulos entre películas, tomar una Captura y volver con la tarjeta al día.
+- [x] Tests nuevos de Reproduccion armándola con una base en memoria, una Fuente de prueba y QSettings en una carpeta temporal. Cubren: abrir devuelve la URL, el título y los externos; una Visita arranca pausada en la posición pedida y no guarda Progreso ni marca Vista; pausar después de 3 minutos emite `empezo`; terminar emite `vista`; salir emite `salio`; cargar un externo ilegible devuelve el error y deja la línea vacía; el volumen y el estilo de los subtítulos se recuerdan entre instancias; en solo lectura no se captura ni se guarda nada; y sacar el disco deja de escribir.
+- [x] Los tests de captura y de solo lectura que hoy pasan por Puente se mudan a los de Reproduccion. En Puente quedan los tests de conexión entre dominios: empezar la Recomendada la cierra, la duración medida llega a la Recomendada, terminar recarga el catálogo con la película vista y salir recarga el catálogo una sola vez ya con el Progreso guardado; además, los de discos que sigan correspondiendo a Puente.
+- [x] La suite completa pasa y el grafo de imports no suma ciclos.

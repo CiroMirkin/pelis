@@ -7,22 +7,21 @@ import threading
 from pathlib import Path
 
 from PySide6.QtCore import (
-    Property, QBuffer, QObject, QSettings, QThread, QTimer,
+    Property, QObject, QSettings, QThread, QTimer,
     QUrl, Signal, Slot,
 )
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtMultimedia import QMediaPlayer
 
-from . import capturas, db, edicion, metadatos, pantalla, poster, subtitulos
+from . import capturas, db, edicion, metadatos, pantalla, poster
 from .actualizador import Actualizador
 from .catalogo import filmografia, url_poster
 from .modelo_catalogo import ModeloCatalogo
 from .recomendacion import Recomendacion
+from .reproductor import Reproduccion
 from .trabajo_escaneo import TrabajoEscaneo
 from . import nombres
-from .nombres import idioma_de, normalizar
-from .linea_subtitulos import Linea
-from .reproduccion import Sesion
+from .nombres import normalizar
 from .claves import GestorClaves
 from .discos import Discos, volumenes_montados
 from .fuente import Fuente
@@ -44,9 +43,6 @@ class Puente(QObject):
     importacionTerminada = Signal(int)
     recomendadaChanged = Signal()
     duracionMedida = Signal(int, int)
-    externoChanged = Signal()
-    volumenChanged = Signal()
-    estiloSubsChanged = Signal()
     contadoresChanged = Signal()  # faltantes y sin ver
     consultandoImdbChanged = Signal()
     # Resultado de una consulta a IMDb: {error} | {candidatos} | {aplicado, aviso}
@@ -55,7 +51,6 @@ class Puente(QObject):
     bibliotecaChanged = Signal()
     validandoClavesChanged = Signal()
     clavesRespondio = Signal("QVariantMap")
-    capturaGuardada = Signal(bool)  # True = escrita; False = falló y el motivo va al log
     discosChanged = Signal()
     avisoDisco = Signal(str)
     discoSacado = Signal(str)  # la etiqueta del disco de la película en curso
@@ -75,9 +70,6 @@ class Puente(QObject):
         self._trabajo = None
         self._escanear_despues = False  # pidieron escanear mientras corría la importación al abrir
         self._recomendacion = Recomendacion()
-        self._linea = Linea([])
-        self._externos = []
-        self._sesion = None
         self._consultando = False
         self._midiendo = set()  # ids con una medición de duración en curso
         self._tanda = None  # películas por medir en segundo plano, una por vez; None si no hay tanda
@@ -87,9 +79,13 @@ class Puente(QObject):
         self._pantalla = pantalla.Pantalla()
         self._volumenes = volumenes
         self._discos = Discos(config, self._preferencias)
-        self._en_curso = None
-        self._sesion_id = 0
         self._sacado = False
+        self._reproduccion = Reproduccion(config, self._preferencias, self._resolver, parent=self)
+        self._reproduccion.empezo.connect(self._empezo)
+        self._reproduccion.duracionMedida.connect(self._duracion_medida)
+        self._reproduccion.vista.connect(self._recargar_catalogo)
+        self._reproduccion.salio.connect(self._al_salir_del_reproductor)
+        self._reproduccion.abrio.connect(self._al_abrir_reproduccion)
         self._discos.sondear(self._volumenes())
         self._avisos_iniciales = self._tomar_avisos()  # se guardan porque la UI todavía no está conectada a `avisoDisco`
         self._recargar_catalogo()
@@ -165,6 +161,21 @@ class Puente(QObject):
 
         self._medir_duracion(fuente, local, video_path, terminada)
 
+    # --- reproducción conectada con recomendación y catálogo ---
+
+    def _empezo(self, pelicula_id):
+        self._avisar_recomendada(self._recomendacion.empezo(pelicula_id))
+
+    def _duracion_medida(self, pelicula_id, duracion_ms):
+        self._avisar_recomendada(self._recomendacion.duracion(pelicula_id, duracion_ms))
+
+    def _al_abrir_reproduccion(self):
+        self._sacado = False
+
+    def _al_salir_del_reproductor(self):
+        self._recargar_catalogo()
+        QTimer.singleShot(10_000, self._sondear)  # porque durante la reproducción no se buscan discos
+
     # --- discos externos ---
 
     def _tomar_avisos(self):
@@ -173,12 +184,12 @@ class Puente(QObject):
 
     def _sondear(self):
         """Con una reproducción en curso solo mira que siga su disco y si no busca los discos que entran o salen."""
-        if self._en_curso is not None:
-            if self._en_curso.indice and not self._sacado and not self._en_curso.sigue():
+        if self._reproduccion.enCurso:
+            fuente = self._reproduccion.fuente
+            if fuente is not None and fuente.indice and not self._sacado and not fuente.sigue():
                 self._sacado = True
-                if self._sesion is not None:
-                    self._sesion.escribe = False  # porque el disco ya no está y no se intenta guardar el progreso
-                self.discoSacado.emit(self._en_curso.etiqueta)
+                self._reproduccion.dejarDeEscribir()  # porque el disco ya no está y no se intenta guardar el progreso
+                self.discoSacado.emit(fuente.etiqueta)
             return
         if self._discos.sondear(self._volumenes()):
             if self._recomendacion.datos and self._resolver(self._recomendacion.datos["id"])[0] is None:
@@ -268,6 +279,10 @@ class Puente(QObject):
     @Property(QObject, constant=True)
     def actualizacion(self):
         return self._actualizacion
+
+    @Property(QObject, constant=True)
+    def reproduccion(self):
+        return self._reproduccion
 
     # --- recomendación a pedido ---
 
@@ -653,181 +668,13 @@ class Puente(QObject):
             self._escanear_despues = False
             self.escanear()
 
-    # --- reproducción ---
-
-    @Slot(int, float, result="QVariantMap")
-    def abrir(self, pelicula_id, visita_ms):
-        """QML pasa -1 cuando no es una Visita porque no tiene None."""
-        fuente, local = self._resolver(pelicula_id)
-        p = db.pelicula(fuente.conn, local)
-        self._sesion = Sesion(fuente.conn, local, int(visita_ms) if visita_ms >= 0 else None, fuente.escribible)
-        self._sesion_id = pelicula_id
-        self._en_curso = fuente
-        self._sacado = False
-        video = fuente.biblioteca / p["video_path"]
-        self._video = video
-        self._externos = subtitulos.externos(video) if video.parent.is_dir() else []
-        self._linea = Linea([])
-        return {
-            "url": QUrl.fromLocalFile(str(video)).toString(),
-            "titulo": p["titulo"],
-            "externos": [x.name for x in self._externos],
-            "soloLectura": not fuente.escribible,
-        }
-
-    @Slot(QObject, int)
-    def capturar(self, sink, posicion_ms):
-        """Guarda el cuadro actual de `sink` (el videoSink del reproductor) como Captura."""
-        # En el hilo de la UI solo se toma el cuadro; convertirlo y codificar un 4K a PNG tarda
-        # y va aparte
-        cuadro = sink.videoFrame()
-        if self._en_curso is None or not self._en_curso.escribible or not cuadro.isValid():
-            log.warning("Captura fallida: todavía no hay cuadro")
-            self.capturaGuardada.emit(False)
-            return
-        carpeta = self._video.parent
-
-        def correr():
-            try:
-                imagen = cuadro.toImage()
-                buffer = QBuffer()
-                buffer.open(QBuffer.WriteOnly)
-                if imagen.isNull() or not imagen.save(buffer, "PNG"):
-                    raise OSError("no se pudo codificar el PNG")
-                ruta = capturas.guardar(carpeta, posicion_ms, bytes(buffer.data()))
-            except Exception:
-                # Cualquier falla tiene que llegar al aviso, no morir en silencio con el hilo
-                log.exception("Captura fallida en %s", carpeta)
-                self.capturaGuardada.emit(False)
-                return
-            log.info("Captura guardada: %s", ruta)
-            self.capturaGuardada.emit(True)
-
-        threading.Thread(target=correr, daemon=True).start()
-
-    @Slot("QVariantList", "QVariantList", result="QVariantMap")
-    def eleccionInicial(self, pistas_audio, pistas_subs):
-        audio = subtitulos.elegir_audio(pistas_audio, self.config.audio_preferido)
-        sub = subtitulos.elegir_subtitulo(
-            self._video, [x.name for x in self._externos], pistas_subs, self.config.subs_preferido
-        )
-        tipo, indice = sub if sub else ("", -1)
-        return {"audio": audio, "subTipo": tipo, "subIndice": indice}
-
-    # Avisos del reproductor a la sesión abierta; cada uno traduce lo que pasó en recomendada y catálogo
-
-    # float y no int porque las posiciones de QML son real y un int desbordaba (3fea30d)
-    @Slot(float, result="QVariantMap")
-    def reproduccionCargo(self, duracion_ms):
-        """{} reemplaza al None de la sesión porque un slot no puede devolver None a QML."""
-        desde = self._sesion.cargo(int(duracion_ms))
-        if desde is None:
-            return {}
-        if duracion_ms > 0:
-            self._avisar_recomendada(self._recomendacion.duracion(self._sesion_id, int(duracion_ms)))
-        return {"desde": desde, "pausada": self._sesion.arranca_pausada}
-
-    @Slot(float)
-    def reproduccionPauso(self, posicion_ms):
-        self._resultado(self._sesion.pauso(int(posicion_ms)))
-
-    @Slot()
-    def reproduccionReanudo(self):
-        self._sesion.reanudo()
-
-    @Slot()
-    def reproduccionTermino(self):
-        self._resultado(self._sesion.termino())
-
-    @Slot(float)
-    def reproduccionSalio(self, posicion_ms):
-        self._resultado(self._sesion.salio(int(posicion_ms)))
-
-    def _resultado(self, resultado):
-        # "empezada" no recarga el catálogo porque pausar no debe recargarlo y al salir lo recarga salioDelReproductor
-        if resultado:
-            self._avisar_recomendada(self._recomendacion.empezo(self._sesion_id))
-        if resultado == "vista":
-            self._recargar_catalogo()
-
-    @Slot()
-    def salioDelReproductor(self):
-        """El reproductor se cerró: recarga el catálogo una sola vez, ya con el progreso guardado."""
-        self._en_curso = None
-        self._recargar_catalogo()
-        QTimer.singleShot(10_000, self._sondear)  # porque durante la reproducción no se buscan discos
-
-    def _volumen(self):
-        return float(self._preferencias.value("reproductor/volumen", 1.0))
-
-    def _set_volumen(self, valor):
-        if valor != self._volumen():
-            self._preferencias.setValue("reproductor/volumen", valor)
-            self.volumenChanged.emit()
-
-    def _silenciado(self):
-        return self._preferencias.value("reproductor/silenciado", False, type=bool)
-
-    def _set_silenciado(self, valor):
-        if valor != self._silenciado():
-            self._preferencias.setValue("reproductor/silenciado", valor)
-            self.volumenChanged.emit()
-
-    # Volumen elegido por el usuario (0..1, escala de percepción); se recuerda entre películas
-    volumen = Property(float, _volumen, _set_volumen, notify=volumenChanged)
-    silenciado = Property(bool, _silenciado, _set_silenciado, notify=volumenChanged)
-
-    def _subs_tamano(self):
-        return float(self._preferencias.value("subtitulos/tamano", 1.0))
-
-    def _set_subs_tamano(self, valor):
-        if valor != self._subs_tamano():
-            self._preferencias.setValue("subtitulos/tamano", valor)
-            self.estiloSubsChanged.emit()
-
-    def _subs_color(self):
-        return str(self._preferencias.value("subtitulos/color", "#ffffff"))
-
-    def _set_subs_color(self, valor):
-        if valor != self._subs_color():
-            self._preferencias.setValue("subtitulos/color", valor)
-            self.estiloSubsChanged.emit()
-
-    # Estilo de los subtítulos del overlay, global: escala sobre el tamaño base y color del texto
-    subsTamano = Property(float, _subs_tamano, _set_subs_tamano, notify=estiloSubsChanged)
-    subsColor = Property(str, _subs_color, _set_subs_color, notify=estiloSubsChanged)
-
-    @Slot(int, result=str)
-    def cargarExterno(self, indice):
-        """Activa un subtítulo externo (-1 = ninguno). Devuelve un error legible o ''."""
-        if indice < 0:
-            self._linea = Linea([])
-        else:
-            try:
-                eventos, _ = subtitulos.leer(self._externos[indice])
-            except Exception as e:
-                self._linea = Linea([])
-                self.externoChanged.emit()
-                return f"No se pudo leer {self._externos[indice].name}: {e}"
-            self._linea = Linea(eventos)
-        self.externoChanged.emit()
-        return ""
-
-    @Slot(int, result=str)
-    def textoEn(self, ms):
-        return self._linea.texto_en(ms)
-
-    @Slot(str, result=str)
-    def idiomaDe(self, texto):
-        """Código de idioma ('es', 'en', ...) que aparece en un nombre de archivo o título, o ''."""
-        return idioma_de(texto) or ""
-
     def cerrar(self):
         if self._hilo is not None:
             self._hilo.quit()
             self._hilo.wait()
         self._timer.stop()
         self._actualizacion.cerrar()
+        self._reproduccion.cerrar()
         self._discos.cerrar()
         self._preferencias.sync()
         self.conn.close()

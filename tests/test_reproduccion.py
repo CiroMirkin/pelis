@@ -167,3 +167,17 @@ def test_retomar_y_salir_enseguida_no_pierde_el_progreso(conn):
     sesion.salio(175_000)
 
     assert progreso(conn, p) >= 175_000
+
+
+def test_una_reproduccion_en_solo_lectura_no_guarda_duracion_progreso_ni_vista(tmp_path):
+    conn = db.conectar(tmp_path / "p.db")
+    try:
+        pid = db.insertar_pelicula(conn, "X", None, "X", "X/x.mp4")
+        sesion = Sesion(conn, pid, escribe=False)
+        sesion.cargo(10 * 60 * 1000)
+        assert sesion.pauso(5 * 60 * 1000) is None
+        assert sesion.termino() is None
+        row = conn.execute("SELECT progreso_ms, duracion_ms, watched FROM peliculas").fetchone()
+        assert tuple(row) == (0, None, 0)
+    finally:
+        conn.close()

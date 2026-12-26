@@ -1,16 +1,13 @@
 import sqlite3
 import sys
-import time
 
 import pytest
 from PySide6.QtCore import QCoreApplication, QTimer
-from PySide6.QtGui import QColor, QImage
 
 from pelis import db
 from pelis.config import Config
 from pelis.ids_globales import INTERVALO, separar
 from pelis.puente import Puente
-from pelis.reproduccion import Sesion
 
 
 class Volumenes:
@@ -316,8 +313,8 @@ def test_avisa_si_se_saca_el_disco_en_plena_reproduccion_y_no_guarda_el_progreso
     volumenes.montados = [(disco, "Disco")]
     puente._sondear()
     pid = tarjeta_de(puente, "Alien")["peliculaId"]
-    puente.abrir(pid, -1)
-    puente.reproduccionCargo(10 * 60 * 1000)
+    puente.reproduccion.abrir(pid, -1)
+    puente.reproduccion.reproduccionCargo(10 * 60 * 1000)
     avisos = []
     puente.discoSacado.connect(avisos.append)
 
@@ -326,25 +323,14 @@ def test_avisa_si_se_saca_el_disco_en_plena_reproduccion_y_no_guarda_el_progreso
     puente._sondear()
     puente._sondear()
     assert avisos == ["Disco"]
-    puente.reproduccionSalio(10 * 60 * 1000)
+    puente.reproduccion.reproduccionSalio(10 * 60 * 1000)
     assert puente.hayDiscos  # durante la reproducción no se busca ni se cierra nada
 
     (disco / "app" / "movida.db").rename(disco / "app" / "pelis.db")
-    puente.salioDelReproductor()
+    puente.reproduccion.salioDelReproductor()
     conn = sqlite3.connect(disco / "app" / "pelis.db")
     assert conn.execute("SELECT progreso_ms FROM peliculas").fetchone()[0] == 0
     conn.close()
-
-
-def test_una_reproduccion_de_un_disco_en_solo_lectura_no_guarda_duracion_progreso_ni_vista(tmp_path):
-    conn = db.conectar(tmp_path / "p.db")
-    pid = db.insertar_pelicula(conn, "X", None, "X", "X/x.mp4")
-    sesion = Sesion(conn, pid, escribe=False)
-    sesion.cargo(10 * 60 * 1000)
-    assert sesion.pauso(5 * 60 * 1000) is None
-    assert sesion.termino() is None
-    row = conn.execute("SELECT progreso_ms, duracion_ms, watched FROM peliculas").fetchone()
-    assert tuple(row) == (0, None, 0)
 
 
 def test_no_cambia_la_portada_de_una_peli_de_un_disco_en_solo_lectura(puente, volumenes, tmp_path):
@@ -366,36 +352,6 @@ def test_rechaza_traer_datos_de_imdb_para_una_peli_de_un_disco_en_solo_lectura(p
     puente.imdbRespondio.connect(respuestas.append)
     puente.usarImdb(pid, "tt0078748")
     assert len(respuestas) == 1 and "solo lectura" in respuestas[0]["error"]
-
-
-class CuadroFalso:
-    def isValid(self):
-        return True
-
-    def toImage(self):
-        imagen = QImage(4, 4, QImage.Format_RGB32)
-        imagen.fill(QColor("red"))
-        return imagen
-
-
-class SinkFalso:
-    def videoFrame(self):
-        return CuadroFalso()
-
-
-def test_no_guarda_capturas_de_un_disco_en_solo_lectura(puente, volumenes, tmp_path):
-    disco = crear_disco(tmp_path)
-    en_solo_lectura(disco)
-    volumenes.montados = [(disco, "Disco")]
-    puente._sondear()
-    pid = tarjeta_de(puente, "Alien")["peliculaId"]
-    puente.abrir(pid, -1)
-    resultados = []
-    puente.capturaGuardada.connect(resultados.append)
-    puente.capturar(SinkFalso(), 5000)
-    time.sleep(0.5)  # una captura que sí se escribiera lo haría en otro hilo
-    assert resultados == [False]
-    assert not (disco / "Peliculas" / "Alien" / "capturas").exists()
 
 
 def test_no_mide_la_duracion_de_una_peli_de_un_disco_en_solo_lectura(puente, volumenes, tmp_path):
@@ -447,9 +403,9 @@ def test_diez_segundos_despues_de_salir_del_reproductor_busca_los_discos_de_nuev
     monkeypatch.setattr("pelis.puente.QTimer", TimerFalso)
     volumenes.montados = [(crear_disco(tmp_path), "Disco")]
     puente._sondear()
-    puente.abrir(tarjeta_de(puente, "Alien")["peliculaId"], -1)
+    puente.reproduccion.abrir(tarjeta_de(puente, "Alien")["peliculaId"], -1)
     volumenes.montados = []
-    puente.salioDelReproductor()
+    puente.reproduccion.salioDelReproductor()
     ms, buscar = TimerFalso.llamadas[0]
     assert ms == 10_000
     assert puente.hayDiscos
