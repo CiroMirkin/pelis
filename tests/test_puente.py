@@ -265,7 +265,7 @@ def test_guardar_claves_validas_las_aplica_en_caliente_y_las_recuerda(puente, mo
     reabierto = Puente(Config(puente.config.app_dir, puente.config.biblioteca, "", "", [], "", ""), volumenes=lambda: [])
     esperar_importacion(reabierto)
     assert reabierto.claves() == {"omdb": "k1", "tmdb": "k2"}
-    reabierto.conn.close()
+    reabierto.cerrar()
 
 
 def test_una_clave_invalida_no_guarda_ninguna(puente, monkeypatch):
@@ -317,7 +317,7 @@ def test_la_clave_guardada_en_la_app_gana_incluso_vacia_sobre_la_del_toml(tmp_pa
     esperar_importacion(p)
 
     assert p.claves() == {"omdb": "", "tmdb": "tmdb-del-toml"}
-    p.conn.close()
+    p.cerrar()
 
 
 def test_guardar_una_clave_de_omdb_nueva_informa_cuantas_pendientes_hay(puente, monkeypatch):
@@ -385,7 +385,7 @@ def test_sin_biblioteca_el_catalogo_queda_vacio(tmp_path):
         p._recargar_catalogo()
         assert not p.hayBiblioteca and p.rutaBiblioteca == "" and p.catalogo.rowCount() == 0
     finally:
-        p.conn.close()
+        p.cerrar()
 
 
 def test_al_abrir_sin_biblioteca_no_se_importa_nada(tmp_path):
@@ -393,7 +393,7 @@ def test_al_abrir_sin_biblioteca_no_se_importa_nada(tmp_path):
     try:
         assert p._hilo is None
     finally:
-        p.conn.close()
+        p.cerrar()
 
 
 def test_una_biblioteca_que_no_esta_se_informa_con_su_ruta(tmp_path):
@@ -401,7 +401,7 @@ def test_una_biblioteca_que_no_esta_se_informa_con_su_ruta(tmp_path):
     try:
         assert not p.hayBiblioteca and p.rutaBiblioteca == str(tmp_path / "Disco")
     finally:
-        p.conn.close()
+        p.cerrar()
 
 
 def test_cambiar_biblioteca_guarda_la_eleccion_y_recarga_el_catalogo(puente, tmp_path):
