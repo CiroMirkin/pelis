@@ -1,21 +1,20 @@
 """Puente entre la lógica en Python y la UI en QML."""
 
 import logging
-import os
 import random
 import sqlite3
-import sys
 import threading
 from pathlib import Path
 
 from PySide6.QtCore import (
-    Property, QBuffer, QCoreApplication, QObject, QSettings, QThread, QTimer,
+    Property, QBuffer, QObject, QSettings, QThread, QTimer,
     QUrl, Signal, Slot,
 )
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtMultimedia import QMediaPlayer
 
-from . import __version__, actualizacion, capturas, db, edicion, instalacion, instalador, metadatos, pantalla, poster, subtitulos
+from . import capturas, db, edicion, metadatos, pantalla, poster, subtitulos
+from .actualizador import Actualizador
 from .catalogo import filmografia, url_poster
 from .modelo_catalogo import ModeloCatalogo
 from .recomendacion import Recomendacion
@@ -57,14 +56,6 @@ class Puente(QObject):
     validandoClavesChanged = Signal()
     clavesRespondio = Signal("QVariantMap")
     capturaGuardada = Signal(bool)  # True = escrita; False = falló y el motivo va al log
-    buscandoActualizacionChanged = Signal()
-    hayActualizacionChanged = Signal()
-    actualizacionRespondio = Signal("QVariantMap")
-    _actualizacionLista = Signal(object)  # desde el hilo de la consulta
-    actualizandoChanged = Signal()
-    descargaProgreso = Signal(float)  # 0 a 1
-    descargaTerminada = Signal(str)  # "" = lista para reiniciar; si no, el motivo para el usuario
-    _descargaLista = Signal(object)  # desde el hilo de la descarga
     discosChanged = Signal()
     avisoDisco = Signal(str)
     discoSacado = Signal(str)  # la etiqueta del disco de la película en curso
@@ -72,7 +63,7 @@ class Puente(QObject):
     def __init__(self, config, prerelease=False, volumenes=volumenes_montados):
         super().__init__()
         self.config = config
-        self._prerelease = prerelease  # --prerelease: también ofrece las RC
+        self._actualizacion = Actualizador(config, prerelease, parent=self)
         self.conn = db.conectar(config.db_path)
         self._catalogo = ModeloCatalogo(self)
         # Preferencias de la app (no de la biblioteca): quedan junto a pelis.toml
@@ -93,14 +84,6 @@ class Puente(QObject):
         self._tanda_medidas = 0
         self._sin_medir = set()  # ids que no se pudieron medir para no reintentarlos en bucle
         self._imdbListo.connect(self._imdb_listo)
-        self._buscando_actualizacion = False
-        self._actualizacionLista.connect(self._actualizacion_lista)
-        self._nueva = None  # la última versión nueva encontrada
-        self._chequeo_al_abrir = False  # el catálogo se recrea al cambiar la biblioteca y no debe consultar GitHub cada vez
-        self._actualizando = False
-        self._cancelar_descarga = threading.Event()
-        self._descargado = None  # carpeta con la versión nueva (portable) o instalador bajado, listo para el cambio
-        self._descargaLista.connect(self._descarga_lista)
         self._pantalla = pantalla.Pantalla()
         self._volumenes = volumenes
         self._discos = Discos(config, self._preferencias)
@@ -281,6 +264,10 @@ class Puente(QObject):
     @Property(QObject, constant=True)
     def catalogo(self):
         return self._catalogo
+
+    @Property(QObject, constant=True)
+    def actualizacion(self):
+        return self._actualizacion
 
     # --- recomendación a pedido ---
 
@@ -596,136 +583,6 @@ class Puente(QObject):
                 resultado["aplicado"] = True
         self.imdbRespondio.emit(resultado)
 
-    # --- actualización ---
-
-    @Property(str, constant=True)
-    def version(self):
-        return __version__
-
-    @Property(bool, constant=True)
-    def puedeActualizar(self):
-        return actualizacion.en_build()
-
-    @Property(bool, notify=buscandoActualizacionChanged)
-    def buscandoActualizacion(self):
-        return self._buscando_actualizacion
-
-    @Property(bool, notify=hayActualizacionChanged)
-    def hayActualizacion(self):
-        return self._nueva is not None
-
-    @Slot()
-    def buscarActualizacionAlAbrir(self):
-        """Chequeo silencioso al abrir que solo marca `hayActualizacion` sin diálogo ni error si no hay red."""
-        if not actualizacion.en_build() or self._buscando_actualizacion or self._chequeo_al_abrir:
-            return
-        self._chequeo_al_abrir = True
-
-        def correr():
-            try:
-                nueva = actualizacion.buscar(prerelease=self._prerelease)
-            except ErrorRed as e:
-                log.info("No se pudo buscar actualización al abrir: %s", e)
-                return
-            self._actualizacionLista.emit({"nueva": nueva} if nueva else {"alDia": True, "silencioso": True})
-
-        threading.Thread(target=correr, daemon=True).start()
-
-    @Slot()
-    def buscarActualizacion(self):
-        """Consulta la última Release en un hilo aparte y responde por `actualizacionRespondio`."""
-        if self._buscando_actualizacion:
-            return
-        self._buscando_actualizacion = True
-        self.buscandoActualizacionChanged.emit()
-
-        def correr():
-            try:
-                nueva = actualizacion.buscar(prerelease=self._prerelease)
-                resultado = {"nueva": nueva} if nueva else {"alDia": True}
-            except ErrorRed as e:
-                log.warning("No se pudo buscar actualización: %s", e)
-                resultado = {"error": "No se pudo consultar GitHub. Revisá la conexión y probá de nuevo."}
-            self._actualizacionLista.emit(resultado)
-
-        threading.Thread(target=correr, daemon=True).start()
-
-    def _actualizacion_lista(self, resultado):
-        # El chequeo silencioso no toca `_buscando_actualizacion` porque podría cortar una búsqueda manual en curso
-        silencioso = resultado.get("silencioso", False)
-        if not silencioso:
-            self._buscando_actualizacion = False
-            self.buscandoActualizacionChanged.emit()
-        hubo = self._nueva is not None
-        self._nueva = resultado.get("nueva")
-        if hubo != (self._nueva is not None):
-            self.hayActualizacionChanged.emit()
-        if not silencioso:
-            self.actualizacionRespondio.emit(resultado)
-
-    @Property(bool, notify=actualizandoChanged)
-    def actualizando(self):
-        return self._actualizando
-
-    @Slot()
-    def actualizar(self):
-        """Baja y verifica la versión nueva en un hilo aparte; avisa el avance y el final por señales."""
-        if self._actualizando or not self._nueva or not actualizacion.en_build():
-            return
-        self._actualizando = True
-        self.actualizandoChanged.emit()
-        self._cancelar_descarga.clear()
-        nueva = self._nueva
-        instalada = not self.config.portable
-
-        def correr():
-            try:
-                if instalada:
-                    nuevo = instalador.preparar_instalador(nueva, progreso=self.descargaProgreso.emit,
-                                                              cancelado=self._cancelar_descarga.is_set)
-                else:
-                    nuevo = actualizacion.preparar(instalacion.instalacion_actual(), nueva,
-                                                   progreso=self.descargaProgreso.emit,
-                                                   cancelado=self._cancelar_descarga.is_set)
-                resultado = {"nuevo": nuevo}
-            except actualizacion.Cancelado:
-                resultado = {"cancelado": True}
-            except actualizacion.ErrorActualizacion as e:
-                resultado = {"error": str(e)}
-            except ErrorRed as e:
-                log.warning("Falló la descarga de la actualización: %s", e)
-                resultado = {"error": "Se cortó la descarga. Revisá la conexión y probá de nuevo."}
-            except Exception as e:
-                log.exception("Falló la actualización")
-                resultado = {"error": f"{type(e).__name__}: {e}"}
-            self._descargaLista.emit(resultado)
-
-        threading.Thread(target=correr, daemon=True).start()
-
-    @Slot()
-    def cancelarActualizacion(self):
-        self._cancelar_descarga.set()
-
-    def _descarga_lista(self, resultado):
-        self._actualizando = False
-        self.actualizandoChanged.emit()
-        self._descargado = resultado.get("nuevo")
-        if not resultado.get("cancelado"):
-            self.descargaTerminada.emit(resultado.get("error", ""))
-
-    @Slot()
-    def reiniciarParaActualizar(self):
-        """Deja corriendo el script que hace el cambio y cierra la app como siempre (guarda lo pendiente)."""
-        if self._descargado is None:
-            return
-        if self.config.portable:
-            script = actualizacion.escribir_script(instalacion.instalacion_actual(), self._descargado,
-                                                   os.getpid(), sys.argv[1:])
-        else:
-            script = instalador.escribir_script_instalador(self._descargado, os.getpid(), sys.argv[1:])
-        actualizacion.lanzar(script)
-        QCoreApplication.quit()
-
     # --- faltantes ---
 
     @Property(int, notify=contadoresChanged)
@@ -970,6 +827,7 @@ class Puente(QObject):
             self._hilo.quit()
             self._hilo.wait()
         self._timer.stop()
+        self._actualizacion.cerrar()
         self._discos.cerrar()
         self._preferencias.sync()
         self.conn.close()

@@ -108,7 +108,7 @@ Page {
         const avisos = puente.avisosIniciales()
         if (avisos.length > 0) avisar(avisos.join(" "))
         if (escanearAlEntrar) dialogo.iniciar()
-        puente.buscarActualizacionAlAbrir()
+        puente.actualizacion.buscarActualizacionAlAbrir()
     }
     StackView.onActivated: grilla.forceActiveFocus()
 
@@ -242,7 +242,7 @@ Page {
                 alinearDerecha: true
                 enBarra: true
                 focusPolicy: Qt.TabFocus
-                avisar: puente.hayActualizacion
+                avisar: puente.actualizacion.hayActualizacion
                 KeyNavigation.down: grilla
                 OpcionMenu {
                     text: "Escanear biblioteca"
@@ -305,10 +305,10 @@ Page {
                 }
                 OpcionMenu {
                     // Desde el código no hay build que reemplazar
-                    enabled: puente.puedeActualizar && !puente.buscandoActualizacion
+                    enabled: puente.actualizacion.puedeActualizar && !puente.actualizacion.buscandoActualizacion
                     text: "Buscar actualización"
                     icono: "actualizar"
-                    avisar: puente.hayActualizacion
+                    avisar: puente.actualizacion.hayActualizacion
                     onTriggered: actualizacion.iniciar()
                 }
                 MenuSeparator {

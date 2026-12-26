@@ -24,7 +24,7 @@ Popup {
     function iniciar() {
         respuesta = null; fase = ""; avance = 0; motivo = ""
         open()
-        puente.buscarActualizacion()
+        puente.actualizacion.buscarActualizacion()
     }
 
     background: Rectangle {
@@ -36,7 +36,7 @@ Popup {
     Overlay.modal: Rectangle { color: Qt.alpha(Tema.noche, 0.8) }
 
     Connections {
-        target: puente
+        target: puente.actualizacion
         function onActualizacionRespondio(respuesta) {
             dialogo.respuesta = respuesta
             if (respuesta.nueva) actualizar.forceActiveFocus()
@@ -49,7 +49,7 @@ Popup {
         }
         function onActualizandoChanged() {
             // Cancelada: vuelve a ofrecer la versión nueva
-            if (!puente.actualizando && dialogo.fase === "descargando") dialogo.fase = ""
+            if (!puente.actualizacion.actualizando && dialogo.fase === "descargando") dialogo.fase = ""
         }
     }
 
@@ -57,7 +57,7 @@ Popup {
     Timer {
         id: reiniciar
         interval: 2500
-        onTriggered: puente.reiniciarParaActualizar()
+        onTriggered: puente.actualizacion.reiniciarParaActualizar()
     }
 
     ScrollView {
@@ -108,8 +108,8 @@ Popup {
                     if (dialogo.fase === "descargando") return Math.round(dialogo.avance * 100) + " %"
                     if (dialogo.fase === "listo") return "Pelis se va a cerrar y volver a abrir con la versión nueva."
                     if (dialogo.fase === "fallo") return dialogo.motivo + "\nSigue instalada la versión actual."
-                    if (r.alDia) return "Tenés la última versión (v" + puente.version + ")."
-                    return "v" + puente.version + " → v" + r.nueva.version
+                    if (r.alDia) return "Tenés la última versión (v" + puente.actualizacion.version + ")."
+                    return "v" + puente.actualizacion.version + " → v" + r.nueva.version
                 }
             }
 
@@ -147,14 +147,14 @@ Popup {
                     readonly property bool ofreceNueva: !!(dialogo.respuesta && dialogo.respuesta.nueva) && dialogo.fase === ""
                     text: dialogo.fase === "descargando" ? "Cancelar" : "Cerrar"
                     principal: !ofreceNueva && dialogo.fase !== "descargando"
-                    onClicked: dialogo.fase === "descargando" ? puente.cancelarActualizacion() : dialogo.close()
+                    onClicked: dialogo.fase === "descargando" ? puente.actualizacion.cancelarActualizacion() : dialogo.close()
                 }
                 Boton {
                     id: actualizar
                     visible: cerrar.ofreceNueva
                     principal: true
                     text: "Actualizar"
-                    onClicked: { dialogo.fase = "descargando"; dialogo.avance = 0; puente.actualizar() }
+                    onClicked: { dialogo.fase = "descargando"; dialogo.avance = 0; puente.actualizacion.actualizar() }
                 }
             }
         }
