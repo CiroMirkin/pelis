@@ -4,7 +4,7 @@ import pytest
 
 from pelis.features.metadatos import archivo_metadatos, edicion, metadatos, poster
 from pelis.shared import db
-from pelis.escaneo import escanear, importar_sin_red
+from pelis.features.escaneo.escaneo import escanear, importar_sin_red
 
 from test_escaneo import DATOS_ALIEN, OmdbFalso, carpeta
 

@@ -17,7 +17,7 @@ from .features.reproduccion import Medidor, Pantalla, Reproduccion, capturas
 from .shared import db
 from .actualizador import Actualizador
 from .features.catalogo import ModeloCatalogo, Recomendacion, filmografia, url_poster
-from .trabajo_escaneo import TrabajoEscaneo
+from .features.escaneo import TrabajoEscaneo
 from .shared.texto import normalizar
 from .shared.config import texto_de_biblioteca
 

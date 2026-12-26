@@ -2,11 +2,11 @@ from dataclasses import asdict
 
 from PySide6.QtCore import QObject, Signal, Slot
 
-from .shared import db
-from .features.metadatos import poster
+from ...shared import db
+from ..metadatos import poster
 from .escaneo import escanear, importar_sin_red
-from .features.metadatos import Omdb
-from .features.metadatos import Tmdb
+from ..metadatos import Omdb
+from ..metadatos import Tmdb
 
 
 def _aviso_archivos(sin_escribir):

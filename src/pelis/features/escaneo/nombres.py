@@ -1,6 +1,6 @@
 import re
 
-from .features.metadatos import imdb_id
+from ..metadatos import imdb_id
 
 # Acepta cualquier cantidad de dígitos para sacar `[tt123]` del título aunque el ID se descarte
 RE_IMDB_CARPETA = re.compile(r"\[tt\d+\]", re.IGNORECASE)

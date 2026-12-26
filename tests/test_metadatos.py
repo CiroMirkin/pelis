@@ -5,7 +5,7 @@ import pytest
 
 from pelis.features.metadatos import archivo_metadatos, metadatos
 from pelis.shared import db
-from pelis.escaneo import escanear
+from pelis.features.escaneo.escaneo import escanear
 from pelis.shared.errores import ErrorRed
 
 from test_escaneo import DATOS_ALIEN, OmdbFalso, carpeta

@@ -4,7 +4,7 @@ import shutil
 import pytest
 
 from pelis.shared import db
-from pelis.escaneo import escanear, importar_sin_red
+from pelis.features.escaneo.escaneo import escanear, importar_sin_red
 from pelis.shared.errores import ErrorRed
 
 

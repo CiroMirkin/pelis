@@ -1,6 +1,6 @@
 import pytest
 
-from pelis.nombres import parsear_carpeta, parsear_video
+from pelis.features.escaneo.nombres import parsear_carpeta, parsear_video
 
 
 @pytest.mark.parametrize("nombre, esperado", [
