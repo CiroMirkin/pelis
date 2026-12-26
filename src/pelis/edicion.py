@@ -3,10 +3,7 @@
 Cada cambio se guarda con `metadatos`, en la base y en el pelis.json de la carpeta, así sobrevive a una base nueva.
 """
 
-from pathlib import Path
-
 from . import db, metadatos, nombres, poster
-from .omdb import ErrorRed
 
 
 class DatoInvalido(Exception):
