@@ -51,7 +51,7 @@ class TrabajoEscaneo(QObject):
             "pendientes": datos["pendientes"],
             "faltantes": datos["faltantes"],
             "reactivadas": datos["reactivadas"],
-            "reasignadas": [f"{v} → {n}" for v, n in datos["reasignadas"]],
+            "reasignadas": [f"{v} > {n}" for v, n in datos["reasignadas"]],
             "problemas": [{"carpeta": c, "motivo": m} for c, m in datos["problemas"]],
             "desdeArchivo": datos["desde_archivo"],
             "archivosInvalidos": [{"carpeta": c, "motivo": m} for c, m in datos["archivos_invalidos"]],

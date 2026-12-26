@@ -109,7 +109,7 @@ Popup {
                     if (dialogo.fase === "listo") return "Pelis se va a cerrar y volver a abrir con la versión nueva."
                     if (dialogo.fase === "fallo") return dialogo.motivo + "\nSigue instalada la versión actual."
                     if (r.alDia) return "Tenés la última versión (v" + puente.actualizacion.version + ")."
-                    return "v" + puente.actualizacion.version + " → v" + r.nueva.version
+                    return "v" + puente.actualizacion.version + " > v" + r.nueva.version
                 }
             }
 
