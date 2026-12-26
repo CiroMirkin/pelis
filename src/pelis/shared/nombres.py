@@ -1,4 +1,4 @@
-"""Interpretación de nombres de carpetas y archivos: título, año, IMDb ID e idioma."""
+"""Interpretación de nombres de carpetas y archivos: título, año e IMDb ID."""
 
 import re
 import unicodedata
@@ -11,12 +11,6 @@ ANIO_MIN, ANIO_MAX = 1880, 2100
 RE_ANIO_FINAL = re.compile(r"^(.*?)\s*\((\d{4})\)$")
 RE_ANIO_INICIAL = re.compile(r"^\((\d{4})\)\s*(.+)$")
 RE_ANIO_SUELTO = re.compile(r"(?<!\d)((?:19|20)\d{2})(?!\d)")
-RE_PALABRAS = re.compile(r"[a-zà-ÿ]+")
-
-ALIAS_IDIOMA = {
-    "es": {"es", "esp", "spa", "spanish", "español", "espanol", "latino", "castellano"},
-    "en": {"en", "eng", "english"},
-}
 
 
 def imdb_id(texto):
@@ -60,22 +54,6 @@ def parsear_video(nombre_archivo):
         if titulo:
             return " ".join(titulo.split()), int(m.group(1))
     return None, None
-
-
-def idioma_de(texto, preferido=None):
-    """Código de idioma ('es', 'en', ...) que aparece en el texto, o None.
-
-    Si se pasa `preferido`, solo dice si el texto coincide con ese idioma.
-    """
-    if not texto:
-        return None
-    palabras = set(RE_PALABRAS.findall(texto.lower()))
-    for codigo, alias in ALIAS_IDIOMA.items():
-        if (preferido is None or codigo == preferido) and palabras & alias:
-            return codigo
-    if preferido and preferido.lower() in palabras:
-        return preferido
-    return None
 
 
 def normalizar(texto):

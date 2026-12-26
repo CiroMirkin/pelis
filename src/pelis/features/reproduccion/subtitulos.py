@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pysubs2
 
-from ...shared.nombres import idioma_de
+from .idioma import idioma_de
 
 EXTENSIONES = {".srt", ".ass", ".vtt"}
 
