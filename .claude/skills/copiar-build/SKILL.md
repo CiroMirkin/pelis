@@ -26,7 +26,7 @@ Arma la build de una rama y con ella reemplaza el programa del sistema actual en
    ```
    Listo cuando el script imprime `Listo:` y la carpeta `pelis-app/app/<so>` existe en el `dist/` del worktree. Si falla, mostrá el error y pará.
 
-4. **Rotá y copiá el programa**, igual que el actualizador de la app (`src/pelis/actualizacion.py`): el `<so>.anterior` viejo se va, el `<so>` actual pasa a ser `<so>.anterior` (el lanzador vuelve a esa versión si la nueva no arranca), y se copia la build nueva como `<so>`. Si te deniegan borrar el `<so>.anterior` viejo, renombralo a `<so>.anterior.<fecha>` y avisá al usuario que quedó un respaldo de más. Usá `cp -r` sin preservar permisos: los discos suelen ser exFAT o NTFS.
+4. **Rotá y copiá el programa**, igual que el actualizador de la app (`src/pelis/features/actualizacion/reemplazo.py`): el `<so>.anterior` viejo se va, el `<so>` actual pasa a ser `<so>.anterior` (el lanzador vuelve a esa versión si la nueva no arranca), y se copia la build nueva como `<so>`. Si te deniegan borrar el `<so>.anterior` viejo, renombralo a `<so>.anterior.<fecha>` y avisá al usuario que quedó un respaldo de más. Usá `cp -r` sin preservar permisos: los discos suelen ser exFAT o NTFS.
 
 5. **Copiá los archivos sueltos del programa** desde el `dist/` del worktree: `pelis-app/app/pelis.toml.ejemplo` y el lanzador a la raíz del destino (en Linux, después `chmod +x`).
 

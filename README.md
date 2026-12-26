@@ -164,21 +164,19 @@ La biblioteca también se elige desde la app: en **«…» › Cambiar bibliotec
 ```
 src/pelis/
 ├── __main__.py           arranque (python -m pelis)
-├── config.py             pelis.toml y rutas
-├── db.py                 SQLite, SQL a mano
-├── escaneo.py            escaneo de la biblioteca, importación al abrir e informe
-├── nombres.py            título, año, IMDb ID e idioma desde nombres de carpetas y archivos
-├── metadatos.py          único que guarda metadatos en la base y escribe pelis.json
-├── archivo_metadatos.py  lectura y escritura de pelis.json
-├── edicion.py            edición a mano, corrección del match y faltantes
-├── poster.py             set de pósters, el actual y la rotación
-├── catalogo.py           épocas, duraciones, tarjetas, incompletas y la recomendada
-├── capturas.py           guardar y listar capturas
-├── omdb.py, tmdb.py      clientes de metadatos
-├── subtitulos.py         subtítulos externos y elección de pistas
-├── puente.py             expone modelos y slots a QML
+├── puente.py             conecta las features entre sí y las expone a QML
+├── features/
+│   ├── reproduccion/     abrir, progreso y vista, subtítulos, capturas y medir la duración
+│   ├── catalogo/         épocas, duraciones, tarjetas, incompletas y la recomendada
+│   ├── metadatos/        datos de IMDb y TMDb, edición, pósters, claves y pelis.json
+│   ├── discos/           discos externos con su propia app
+│   ├── escaneo/          escaneo de la biblioteca, importación al abrir e informe
+│   └── actualizacion/    buscar, bajar e instalar versiones nuevas
+├── shared/               SQLite, pelis.toml y rutas, error de red y texto
 └── qml/                  interfaz (catálogo, detalle, edición, reproductor)
 ```
+
+Desde afuera, cada feature se importa solo por su `__init__.py`. Las reglas y sus excepciones están en [`docs/arquitectura.md`](docs/arquitectura.md), y `tests/test_arquitectura.py` las controla.
 
 Los módulos de lógica no importan Qt, así que se testean sin UI:
 

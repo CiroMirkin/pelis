@@ -66,7 +66,7 @@ Con ese dataset, Pelis baja la portada a `posters/criterion.jpg`, la registra en
 - El archivo se escribe ordenado y con un encabezado de procedencia para que el diff sea revisable. Pesa ~400 KB.
 - Se agrega `(raiz/src/pelis/datos, "pelis/datos")` a `datas` en `tools/pelis.spec`.
 
-### Módulo `src/pelis/criterion.py`
+### Módulo `src/pelis/features/metadatos/criterion.py`
 
 - `cargar()` lee y cachea el JSON. `portada(imdb_id, datos=None)` devuelve la entrada o `None`; acepta un dataset inyectado para los tests.
 - `aplicar(conn, biblioteca, pelicula_id, datos=None, descargar=descargar)` es la única entrada para sincronizar una película:
@@ -80,7 +80,7 @@ Con ese dataset, Pelis baja la portada a `posters/criterion.jpg`, la registra en
 - `descargar(url, destino)` usa `requests` con el mismo `TIMEOUT` de OMDb y lanza `ErrorRed`.
 - `url_large(url)` es la función pura de normalización de URL, compartida con el script.
 
-### Política de póster (`src/pelis/poster.py`)
+### Política de póster (`src/pelis/features/metadatos/poster.py`)
 
 - Los orígenes pasan a ser `existente`, `omdb` y `criterion`. Se agrega `DESCARGADOS = ("omdb", "criterion")`.
 - Se agrega `_descargados`, que devuelve `{path: origen}` para los dos orígenes descargados. `_bajados` sigue existiendo con su significado actual (solo OMDb) para no cambiar cuándo se baja un póster de OMDb.
@@ -88,12 +88,12 @@ Con ese dataset, Pelis baja la portada a `posters/criterion.jpg`, la registra en
 - `_cambiar` ya conserva el origen de las filas registradas: la rotación y «portada siguiente» no convierten una portada de Criterion en `existente`.
 - Actualizar el docstring del módulo con el origen nuevo.
 
-### Edición (`src/pelis/edicion.py`)
+### Edición (`src/pelis/features/metadatos/edicion.py`)
 
 - `destino_poster` sigue mirando solo `_bajados` (OMDb): tener una portada de Criterion no dispara la descarga de un póster de OMDb donde antes no la había.
 - `aplicar_omdb` considera actuales reemplazables a los dos orígenes descargados (`actual["origen"] in poster.DESCARGADOS`), así un póster de OMDb corrige el match aunque la actual sea de Criterion.
 
-### Escaneo (`src/pelis/escaneo.py`)
+### Escaneo (`src/pelis/features/escaneo/escaneo.py`)
 
 - `Informe` suma `aviso_criterion: str`.
 - En `ejecutar`, para cada película activa que no está en papelera y tiene `omdb_id`, se llama a `criterion.aplicar` después de `poster.revisar`. Es barato para las que no tienen edición de Criterion: solo consulta el dataset.
