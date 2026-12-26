@@ -1,5 +1,5 @@
-from pelis import subtitulos
-from pelis.subtitulos import elegir_audio, elegir_subtitulo
+from pelis.features.reproduccion import subtitulos
+from pelis.features.reproduccion.subtitulos import elegir_audio, elegir_subtitulo
 
 SRT = "1\n00:00:01,000 --> 00:00:03,000\n¡Mamá, tengo miedo!\n\n2\n00:00:04,000 --> 00:00:05,500\nAñoranza\n"
 

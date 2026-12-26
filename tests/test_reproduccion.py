@@ -1,183 +1,256 @@
-import pytest
+import time
+from types import SimpleNamespace
 
+import pytest
+from PySide6.QtCore import QCoreApplication, QSettings, QUrl
+from PySide6.QtGui import QColor, QImage
+
+from pelis.features.reproduccion import capturas
 from pelis.shared import db
-from pelis.reproduccion import Sesion
+from pelis.shared.config import Config
+from pelis.fuente import Fuente
+from pelis.ids_globales import separar
+from pelis.features.reproduccion.reproduccion import Reproduccion
 
 UNA_HORA = 3_600_000
 
 
+class CuadroFalso:
+    def isValid(self):
+        return True
+
+    def toImage(self):
+        imagen = QImage(4, 4, QImage.Format_RGB32)
+        imagen.fill(QColor("red"))
+        return imagen
+
+
+class SinkFalso:
+    def videoFrame(self):
+        return CuadroFalso()
+
+
 @pytest.fixture
-def conn():
+def app():
+    return QCoreApplication.instance() or QCoreApplication([])
+
+
+@pytest.fixture
+def entorno(tmp_path, app):
+    biblioteca = tmp_path / "Peliculas"
+    carpeta = biblioteca / "Alien"
+    carpeta.mkdir(parents=True)
+    (carpeta / "Alien.mp4").touch()
     conn = db.conectar(":memory:")
-    yield conn
+    pelicula_id = db.insertar_pelicula(conn, "Alien", 1979, "Alien", "Alien/Alien.mp4")
+    config = Config(tmp_path, biblioteca, "", "", [], "es", "es")
+    fuente = Fuente(0, "", tmp_path, biblioteca, conn)
+    ruta_preferencias = tmp_path / "preferencias.ini"
+
+    def crear(escribible=True, preferencias=None, fuente_=None):
+        f = fuente_ or Fuente(0, "", tmp_path, biblioteca, conn, escribible)
+        prefs = preferencias if preferencias is not None else QSettings(str(ruta_preferencias), QSettings.IniFormat)
+        return Reproduccion(config, prefs, lambda id_ui: (f, separar(id_ui)[1])), f, prefs
+
+    yield SimpleNamespace(crear=crear, conn=conn, pid=pelicula_id, fuente=fuente, config=config,
+                          biblioteca=biblioteca, carpeta=carpeta, tmp_path=tmp_path,
+                          ruta_preferencias=ruta_preferencias)
     conn.close()
 
 
-def nueva(conn, progreso=0, titulo="Alien"):
-    pelicula_id = db.insertar_pelicula(conn, titulo, None, titulo, f"{titulo}/{titulo}.mkv")
-    db.guardar_progreso(conn, pelicula_id, progreso)
-    return pelicula_id
+def esperar(condicion, segundos=5):
+    limite = time.monotonic() + segundos
+    while time.monotonic() < limite:
+        QCoreApplication.processEvents()
+        if condicion():
+            return
+        time.sleep(0.005)
+    raise AssertionError("la condición no se cumplió a tiempo")
 
 
-def progreso(conn, pelicula_id):
-    return db.pelicula(conn, pelicula_id)["progreso_ms"]
+def test_abrir_devuelve_url_titulo_y_externos(entorno):
+    (entorno.carpeta / "Alien.srt").write_text("")
+    (entorno.carpeta / "Extras.srt").write_text("")
+    r, fuente, _ = entorno.crear()
+
+    info = r.abrir(entorno.pid, -1)
+
+    video = entorno.carpeta / "Alien.mp4"
+    assert info == {
+        "url": QUrl.fromLocalFile(str(video)).toString(),
+        "titulo": "Alien",
+        "externos": ["Alien.srt", "Extras.srt"],
+        "soloLectura": False,
+    }
+    assert r.enCurso is True
+    assert r.fuente is fuente
 
 
-def test_salir_antes_de_3_minutos_no_la_deja_empezada(conn):
-    p = nueva(conn)
-    sesion = Sesion(conn, p)
-    sesion.cargo(UNA_HORA)
+def test_una_visita_arranca_pausada_en_la_posicion_pedida_y_no_toca_progreso_ni_vista(entorno):
+    db.guardar_progreso(entorno.conn, entorno.pid, 600_000)
+    r, _, _ = entorno.crear()
+    empezo, vista = [], []
+    r.empezo.connect(empezo.append)
+    r.vista.connect(lambda: vista.append(True))
+    r.abrir(entorno.pid, 1_200_000)
 
-    assert sesion.salio(179_999) is None
-    assert progreso(conn, p) == 0
+    assert r.reproduccionCargo(UNA_HORA) == {"desde": 1_200_000, "pausada": True}
+    assert r.reproduccionCargo(UNA_HORA) == {}
+    r.reproduccionPauso(1_500_000)
+    r.reproduccionTermino()
+    r.reproduccionReanudo()
+    r.reproduccionSalio(2_000_000)
 
-
-def test_salir_desde_los_3_minutos_guarda_el_progreso(conn):
-    p = nueva(conn)
-    sesion = Sesion(conn, p)
-    sesion.cargo(UNA_HORA)
-
-    assert sesion.salio(180_000) == "empezada"
-    assert progreso(conn, p) == 180_000
-
-
-def test_retomar_arranca_15_segundos_antes_del_progreso(conn):
-    assert Sesion(conn, nueva(conn, progreso=2_400_000)).cargo(UNA_HORA) == 2_385_000
-    assert Sesion(conn, nueva(conn, progreso=10_000, titulo="Dune")).cargo(UNA_HORA) == 0
+    assert empezo == []
+    assert vista == []
+    assert db.pelicula(entorno.conn, entorno.pid)["progreso_ms"] == 600_000
+    assert db.pelicula(entorno.conn, entorno.pid)["watched"] == 0
 
 
-def test_pausar_guarda_el_progreso(conn):
-    p = nueva(conn)
-    sesion = Sesion(conn, p)
-    sesion.cargo(UNA_HORA)
+def test_pausar_despues_de_tres_minutos_emite_empezo(entorno):
+    r, _, _ = entorno.crear()
+    r.abrir(entorno.pid, -1)
+    r.reproduccionCargo(UNA_HORA)
+    empezo = []
+    r.empezo.connect(empezo.append)
 
-    assert sesion.pauso(600_000) == "empezada"
-    assert progreso(conn, p) == 600_000
+    r.reproduccionPauso(179_999)
+    assert empezo == []
+    r.reproduccionPauso(180_000)
 
-
-def test_llegar_al_final_la_marca_vista_y_vuelve_al_principio(conn):
-    p = nueva(conn, progreso=600_000)
-    sesion = Sesion(conn, p)
-    sesion.cargo(UNA_HORA)
-
-    assert sesion.termino() == "vista"
-    assert progreso(conn, p) == 0
-    assert db.pelicula(conn, p)["watched"] == 1
+    assert empezo == [entorno.pid]
+    assert db.pelicula(entorno.conn, entorno.pid)["progreso_ms"] == 180_000
 
 
-def test_salir_despues_del_final_no_pisa_el_progreso(conn):
-    p = nueva(conn)
-    sesion = Sesion(conn, p)
-    sesion.cargo(UNA_HORA)
-    sesion.termino()
+def test_terminar_emite_vista_y_marca_la_pelicula(entorno):
+    r, _, _ = entorno.crear()
+    r.abrir(entorno.pid, -1)
+    r.reproduccionCargo(UNA_HORA)
+    empezo, vista = [], []
+    r.empezo.connect(empezo.append)
+    r.vista.connect(lambda: vista.append(True))
 
-    assert sesion.salio(UNA_HORA) is None
-    assert progreso(conn, p) == 0
+    r.reproduccionTermino()
 
-
-def test_volver_a_reproducir_despues_del_final_vuelve_a_guardar_al_salir(conn):
-    p = nueva(conn)
-    sesion = Sesion(conn, p)
-    sesion.cargo(UNA_HORA)
-    sesion.termino()
-    sesion.reanudo()
-
-    assert sesion.salio(600_000) == "empezada"
-    assert progreso(conn, p) == 600_000
+    assert empezo == [entorno.pid]
+    assert vista == [True]
+    assert db.pelicula(entorno.conn, entorno.pid)["progreso_ms"] == 0
+    assert db.pelicula(entorno.conn, entorno.pid)["watched"] == 1
 
 
-def test_una_visita_no_toca_el_progreso_ni_la_vista(conn):
-    p = nueva(conn, progreso=600_000)
-    sesion = Sesion(conn, p, visita_ms=1_200_000)
-    sesion.cargo(UNA_HORA)
+def test_salir_emite_salio_y_guarda_el_progreso(entorno):
+    r, _, _ = entorno.crear()
+    r.abrir(entorno.pid, -1)
+    r.reproduccionCargo(UNA_HORA)
+    empezo, salio = [], []
+    r.empezo.connect(empezo.append)
+    r.salio.connect(lambda: salio.append(True))
 
-    assert sesion.pauso(1_500_000) is None
-    assert sesion.termino() is None
-    sesion.reanudo()
-    assert sesion.salio(2_000_000) is None
-    assert progreso(conn, p) == 600_000
-    assert db.pelicula(conn, p)["watched"] == 0
+    r.reproduccionSalio(300_000)
+    assert empezo == [entorno.pid]
+    assert salio == []
+    assert db.pelicula(entorno.conn, entorno.pid)["progreso_ms"] == 300_000
 
+    r.salioDelReproductor()
 
-def test_una_visita_arranca_pausada_en_el_momento_de_la_captura(conn):
-    sesion = Sesion(conn, nueva(conn), visita_ms=30_000)
-
-    assert sesion.cargo(60_000) == 30_000
-    assert sesion.arranca_pausada
-
-
-def test_retomar_arranca_reproduciendo(conn):
-    sesion = Sesion(conn, nueva(conn, progreso=600_000))
-    sesion.cargo(UNA_HORA)
-
-    assert not sesion.arranca_pausada
+    assert salio == [True]
+    assert r.enCurso is False
+    assert r.fuente is None
 
 
-def test_los_avisos_antes_de_cargar_no_guardan_nada(conn):
-    p = nueva(conn, progreso=600_000)
-    sesion = Sesion(conn, p)
+def test_cargar_un_externo_ilegible_devuelve_el_error_y_deja_la_linea_vacia(entorno):
+    (entorno.carpeta / "Alien.srt").write_text("1\n00:00:01,000 --> 00:00:02,000\nHola\n")
+    (entorno.carpeta / "Malo.srt").write_bytes(b"\x81\x8d\x8f\x90\x9d")
+    r, _, _ = entorno.crear()
+    r.abrir(entorno.pid, -1)
+    cambios = []
+    r.externoChanged.connect(lambda: cambios.append(True))
 
-    assert sesion.pauso(900_000) is None
-    assert sesion.termino() is None
-    assert sesion.salio(900_000) is None
-    assert progreso(conn, p) == 600_000
-    assert db.pelicula(conn, p)["watched"] == 0
+    assert r.cargarExterno(0) == ""
+    assert r.textoEn(1_500) == "Hola"
+    error = r.cargarExterno(1)
 
-
-def test_salir_dos_veces_guarda_una_sola_vez(conn):
-    p = nueva(conn)
-    sesion = Sesion(conn, p)
-    sesion.cargo(UNA_HORA)
-    sesion.salio(600_000)
-
-    assert sesion.salio(900_000) is None
-    assert sesion.pauso(900_000) is None
-    assert progreso(conn, p) == 600_000
+    assert error.startswith("No se pudo leer Malo.srt: ")
+    assert r.textoEn(1_500) == ""
+    assert len(cambios) == 2
 
 
-def test_cambiar_de_pista_no_vuelve_a_mover_el_arranque(conn):
-    # QtMultimedia vuelve a avisar la carga al cambiar de pista de audio o subtítulos
-    sesion = Sesion(conn, nueva(conn, progreso=600_000))
-    sesion.cargo(UNA_HORA)
+def test_volumen_y_estilo_de_subtitulos_se_recuerdan_entre_instancias(entorno):
+    r, _, _ = entorno.crear()
+    volumen, estilo = [], []
+    r.volumenChanged.connect(lambda: volumen.append((r.volumen, r.silenciado)))
+    r.estiloSubsChanged.connect(lambda: estilo.append((r.subsTamano, r.subsColor)))
 
-    assert sesion.cargo(UNA_HORA) is None
+    assert (r.volumen, r.silenciado, r.subsTamano, r.subsColor) == (1.0, False, 1.0, "#ffffff")
+    r.volumen = 0.4
+    r.silenciado = True
+    r.subsTamano = 1.25
+    r.subsColor = "#ffe14d"
 
-
-def test_cargar_guarda_la_duracion(conn):
-    p = nueva(conn)
-    Sesion(conn, p).cargo(UNA_HORA)
-
-    assert db.pelicula(conn, p)["duracion_ms"] == UNA_HORA
-
-
-def test_una_duracion_desconocida_no_borra_la_medida(conn):
-    p = nueva(conn)
-    db.guardar_duracion(conn, p, UNA_HORA)
-    Sesion(conn, p).cargo(0)
-
-    assert db.pelicula(conn, p)["duracion_ms"] == UNA_HORA
+    assert volumen == [(0.4, False), (0.4, True)]
+    assert estilo == [(1.25, "#ffffff"), (1.25, "#ffe14d")]
+    otra, _, _ = entorno.crear(preferencias=QSettings(str(entorno.ruta_preferencias), QSettings.IniFormat))
+    assert (otra.volumen, otra.silenciado, otra.subsTamano, otra.subsColor) == (0.4, True, 1.25, "#ffe14d")
 
 
-@pytest.mark.xfail(strict=True, reason="T9: el umbral de 3 min cruzado con el retroceso de 15 s; la regla se decide aparte")
-def test_retomar_y_salir_enseguida_no_pierde_el_progreso(conn):
-    p = nueva(conn, progreso=185_000)
-    sesion = Sesion(conn, p)
-    assert sesion.cargo(UNA_HORA) == 170_000
+def test_en_solo_lectura_no_se_captura_ni_se_guarda_nada(entorno):
+    r, _, _ = entorno.crear(escribible=False)
+    r.abrir(entorno.pid, -1)
+    r.reproduccionCargo(10 * 60_000)
+    capturas_avisadas, empezo, vista = [], [], []
+    r.capturaGuardada.connect(capturas_avisadas.append)
+    r.empezo.connect(empezo.append)
+    r.vista.connect(lambda: vista.append(True))
 
-    sesion.salio(175_000)
+    r.reproduccionPauso(600_000)
+    r.reproduccionTermino()
+    r.capturar(SinkFalso(), 5000)
 
-    assert progreso(conn, p) >= 175_000
+    assert capturas_avisadas == [False]
+    assert empezo == [] and vista == []
+    assert not (entorno.carpeta / "capturas").exists()
+    fila = db.pelicula(entorno.conn, entorno.pid)
+    assert fila["progreso_ms"] == 0
+    assert fila["duracion_ms"] is None
+    assert fila["watched"] == 0
 
 
-def test_una_reproduccion_en_solo_lectura_no_guarda_duracion_progreso_ni_vista(tmp_path):
-    conn = db.conectar(tmp_path / "p.db")
-    try:
-        pid = db.insertar_pelicula(conn, "X", None, "X", "X/x.mp4")
-        sesion = Sesion(conn, pid, escribe=False)
-        sesion.cargo(10 * 60 * 1000)
-        assert sesion.pauso(5 * 60 * 1000) is None
-        assert sesion.termino() is None
-        row = conn.execute("SELECT progreso_ms, duracion_ms, watched FROM peliculas").fetchone()
-        assert tuple(row) == (0, None, 0)
-    finally:
-        conn.close()
+def test_una_captura_valida_se_escribe_y_avisa(entorno):
+    r, _, _ = entorno.crear()
+    r.abrir(entorno.pid, -1)
+    r.reproduccionCargo(UNA_HORA)
+    resultados = []
+    r.capturaGuardada.connect(resultados.append)
+
+    r.capturar(SinkFalso(), 5000)
+
+    esperar(lambda: bool(resultados))
+    assert resultados == [True]
+    assert len(capturas.listar(entorno.carpeta)) == 1
+
+
+def test_dejar_de_escribir_corta_el_guardado_de_progreso(entorno):
+    r, _, _ = entorno.crear()
+    r.abrir(entorno.pid, -1)
+    r.reproduccionCargo(10 * 60_000)
+    empezo = []
+    r.empezo.connect(empezo.append)
+
+    r.dejarDeEscribir()
+    r.reproduccionPauso(600_000)
+    r.reproduccionSalio(600_000)
+
+    assert empezo == []
+    assert db.pelicula(entorno.conn, entorno.pid)["progreso_ms"] == 0
+
+
+def test_eleccion_inicial_prefiere_el_idioma_configurado(entorno):
+    (entorno.carpeta / "Alien.es.srt").write_text("1\n00:00:01,000 --> 00:00:02,000\nHola\n")
+    r, _, _ = entorno.crear()
+    r.abrir(entorno.pid, -1)
+
+    assert r.eleccionInicial([{"idioma": "en"}, {"idioma": "es"}], []) == {
+        "audio": 1, "subTipo": "externo", "subIndice": 0,
+    }
+    assert r.idiomaDe("Alien.es") == "es"
+    assert r.idiomaDe("Alien") == ""

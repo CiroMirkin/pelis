@@ -1,4 +1,4 @@
-from pelis.linea_subtitulos import Linea
+from pelis.features.reproduccion.linea_subtitulos import Linea
 
 
 def test_linea_texto_en():

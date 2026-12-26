@@ -13,13 +13,13 @@ from PySide6.QtCore import (
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtMultimedia import QMediaPlayer
 
-from . import capturas, edicion, metadatos, pantalla, poster
+from .features.reproduccion import Pantalla, Reproduccion, capturas
+from . import edicion, metadatos, poster
 from .shared import db
 from .actualizador import Actualizador
 from .catalogo import filmografia, url_poster
 from .modelo_catalogo import ModeloCatalogo
 from .recomendacion import Recomendacion
-from .reproductor import Reproduccion
 from .trabajo_escaneo import TrabajoEscaneo
 from .shared import nombres
 from .shared.nombres import normalizar
@@ -78,7 +78,7 @@ class Puente(QObject):
         self._tanda_medidas = 0
         self._sin_medir = set()  # ids que no se pudieron medir para no reintentarlos en bucle
         self._imdbListo.connect(self._imdb_listo)
-        self._pantalla = pantalla.Pantalla()
+        self._pantalla = Pantalla()
         self._volumenes = volumenes
         self._discos = Discos(config, self._preferencias)
         self._sacado = False

@@ -2,7 +2,7 @@ import sys
 
 import pytest
 
-from pelis import capturas
+from pelis.features.reproduccion import capturas
 
 
 def test_nombre_es_la_posicion_truncada_al_segundo(tmp_path):
