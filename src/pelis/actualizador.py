@@ -5,7 +5,7 @@ import threading
 
 from PySide6.QtCore import Property, QCoreApplication, QObject, Signal, Slot
 
-from . import __version__, actualizacion, instalacion, instalador
+from . import __version__, actualizacion, descarga, instalacion, instalador, reemplazo
 from .errores import ErrorRed
 
 log = logging.getLogger(__name__)
@@ -135,13 +135,13 @@ class Actualizador(QObject):
                                      cancelado=self._cancelar_descarga.is_set)
                 else:
                     inst = (self._instalacion_actual or instalacion.instalacion_actual)()
-                    preparar = self._preparar or actualizacion.preparar
+                    preparar = self._preparar or reemplazo.preparar
                     nuevo = preparar(inst, nueva, progreso=self.descargaProgreso.emit,
                                      cancelado=self._cancelar_descarga.is_set)
                 resultado = {"nuevo": nuevo}
-            except actualizacion.Cancelado:
+            except descarga.Cancelado:
                 resultado = {"cancelado": True}
-            except actualizacion.ErrorActualizacion as e:
+            except descarga.ErrorActualizacion as e:
                 resultado = {"error": str(e)}
             except ErrorRed as e:
                 log.warning("Falló la descarga de la actualización: %s", e)
@@ -170,12 +170,12 @@ class Actualizador(QObject):
             return
         if self._portable:
             inst = (self._instalacion_actual or instalacion.instalacion_actual)()
-            escribir = self._escribir_script or actualizacion.escribir_script
+            escribir = self._escribir_script or reemplazo.escribir_script
             script = escribir(inst, self._descargado, os.getpid(), sys.argv[1:])
         else:
             escribir = self._escribir_script_instalador or instalador.escribir_script_instalador
             script = escribir(self._descargado, os.getpid(), sys.argv[1:])
-        (self._lanzar or actualizacion.lanzar)(script)
+        (self._lanzar or reemplazo.lanzar)(script)
         (self._salir or QCoreApplication.quit)()
 
     def cerrar(self):

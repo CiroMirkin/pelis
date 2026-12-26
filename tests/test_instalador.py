@@ -8,9 +8,9 @@ from pathlib import Path
 
 import pytest
 import requests
-from test_actualizacion import Servidor, _esperar
+from test_reemplazo import Servidor, _esperar
 
-from pelis import actualizacion, instalador
+from pelis import descarga, instalador
 from pelis.errores import ErrorRed
 
 
@@ -60,21 +60,21 @@ def test_descarga_el_instalador_de_su_sistema_y_verifica_el_hash(con_pkexec, win
 
 def test_rechaza_un_instalador_danado_y_no_deja_archivos(con_pkexec, temporal):
     nueva, archivos = _release_instalador("0.2.0", False, sumas=f"{'0' * 64}  Pelis-linux-v0.2.0.deb\n")
-    with pytest.raises(actualizacion.ErrorActualizacion, match="dañada"):
+    with pytest.raises(descarga.ErrorActualizacion, match="dañada"):
         instalador.preparar_instalador(nueva, Servidor(archivos), windows=False)
     assert list(temporal.iterdir()) == []
 
 
 def test_rechaza_un_instalador_que_sha256sums_no_menciona(con_pkexec, temporal):
     nueva, archivos = _release_instalador("0.2.0", False, sumas=f"{'a' * 64}  otro-archivo.deb\n")
-    with pytest.raises(actualizacion.ErrorActualizacion, match="dañada"):
+    with pytest.raises(descarga.ErrorActualizacion, match="dañada"):
         instalador.preparar_instalador(nueva, Servidor(archivos), windows=False)
     assert list(temporal.iterdir()) == []
 
 
 def test_cancelar_o_cortar_la_descarga_no_deja_archivos(con_pkexec, temporal):
     nueva, archivos = _release_instalador("0.2.0", False, datos=os.urandom(300_000))
-    with pytest.raises(actualizacion.Cancelado):
+    with pytest.raises(descarga.Cancelado):
         instalador.preparar_instalador(nueva, Servidor(archivos), cancelado=lambda: True, windows=False)
     with pytest.raises(ErrorRed):
         instalador.preparar_instalador(nueva, Servidor(archivos, corte=requests.ConnectionError("x")), windows=False)
@@ -83,14 +83,14 @@ def test_cancelar_o_cortar_la_descarga_no_deja_archivos(con_pkexec, temporal):
 
 def test_avisa_si_la_release_no_trae_el_instalador(con_pkexec):
     nueva = {"version": "0.2.0", "notas": "", "paquetes": {"SHA256SUMS": "u"}}
-    with pytest.raises(actualizacion.ErrorActualizacion, match="no trae"):
+    with pytest.raises(descarga.ErrorActualizacion, match="no trae"):
         instalador.preparar_instalador(nueva, Servidor({}), windows=False)
 
 
 def test_avisa_el_comando_a_mano_si_falta_pkexec(monkeypatch, tmp_path):
     _con_pkexec_en_el_path(monkeypatch, tmp_path, hay=False)
     nueva, archivos = _release_instalador("0.2.0", False)
-    with pytest.raises(actualizacion.ErrorActualizacion, match="sudo apt install ./Pelis-linux-v0.2.0.deb"):
+    with pytest.raises(descarga.ErrorActualizacion, match="sudo apt install ./Pelis-linux-v0.2.0.deb"):
         instalador.preparar_instalador(nueva, Servidor(archivos), windows=False)
 
 

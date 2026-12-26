@@ -8,7 +8,7 @@ from pathlib import Path
 
 import requests
 
-from .actualizacion import ErrorActualizacion, bajar_verificado
+from .descarga import ErrorActualizacion, bajar_verificado
 
 
 def nombre_instalador(version, windows=sys.platform == "win32"):

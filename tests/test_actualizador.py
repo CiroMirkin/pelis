@@ -4,7 +4,7 @@ import time
 import pytest
 from PySide6.QtCore import QCoreApplication
 
-from pelis import actualizacion
+from pelis import descarga
 from pelis.actualizador import Actualizador
 from pelis.config import Config
 from pelis.errores import ErrorRed
@@ -163,7 +163,7 @@ def test_cancelar_no_avisa_error(app, tmp_path):
         inicio.set()
         while not cancelado():
             time.sleep(0.005)
-        raise actualizacion.Cancelado()
+        raise descarga.Cancelado()
 
     a = actualizador(tmp_path,
                      buscar=lambda **_: {"version": "0.2.0"},

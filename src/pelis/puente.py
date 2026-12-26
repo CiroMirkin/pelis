@@ -23,7 +23,8 @@ from .trabajo_escaneo import TrabajoEscaneo
 from . import nombres
 from .nombres import normalizar
 from .claves import GestorClaves
-from .discos import Discos, volumenes_montados
+from .discos import Discos
+from .volumenes import volumenes_montados
 from .fuente import Fuente
 from .ids_globales import separar
 from .config import texto_de_biblioteca
