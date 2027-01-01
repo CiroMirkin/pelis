@@ -321,6 +321,23 @@ class Puente(QObject):
             "duracion": p["duracion_ms"] or 0,
         }
 
+    @Slot(int, str, result=bool)
+    def borrarCaptura(self, pelicula_id, url):
+        """De la `url` que armó `pelicula()` se queda solo con el nombre: la carpeta la decide el
+        Python y no la UI, así un nombre inventado no saca nada de otro lado."""
+        fuente, local = self._resolver(pelicula_id)
+        if fuente is None or not fuente.escribible:
+            return False
+        p = db.pelicula(fuente.conn, local)
+        if p is None:
+            return False
+        nombre = Path(QUrl(url).toLocalFile()).name
+        try:
+            return capturas.borrar(fuente.biblioteca / p["folder_path"], nombre)
+        except OSError:
+            log.exception("No se pudo borrar la captura %s", nombre)
+            return False
+
     @Slot(bool)
     def mantenerPantalla(self, activa):
         self._pantalla.mantener(activa)
