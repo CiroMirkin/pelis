@@ -10,6 +10,7 @@ Page {
     required property var capturas  // [{ url, momento }] en el orden de la grilla del detalle
     required property int indice
     required property int peliculaId
+    property bool soloLectura: false
     property bool controlesVisibles: true
     // Arranca apagada en cada apertura y queda como está al pasar de captura
     property bool tercios: false
@@ -75,6 +76,27 @@ Page {
         direccion = dir
         deslizar.to = -dir * carril.width
         deslizar.start()
+    }
+
+    // El detalle no se entera acá: al volver mira la carpeta de nuevo
+    function eliminarActual() {
+        if (total === 0)
+            return
+        if (!puente.borrarCaptura(peliculaId, actual.url)) {
+            avisoError.visible = true
+            esconderAviso.restart()
+            return
+        }
+        terminarAnimacion()
+        const quedan = capturas.slice()
+        quedan.splice(indice, 1)
+        capturas = quedan
+        if (quedan.length === 0) {
+            salir()
+            return
+        }
+        indice = Math.min(indice, quedan.length - 1)
+        mostrarControles()
     }
 
     function pasar(dir) {
@@ -208,7 +230,9 @@ Page {
         interval: 3000
         running: true
         onTriggered: {
-            if (!hoverArriba.hovered && !hoverBarra.hovered && !anterior.hovered && !siguiente.hovered)
+            if (confirmarBorrar.visible)
+                restart()
+            else if (!hoverArriba.hovered && !hoverBarra.hovered && !anterior.hovered && !siguiente.hovered)
                 pagina.controlesVisibles = false
             else
                 restart()
@@ -314,6 +338,13 @@ Page {
                 onClicked: pagina.irAlMomento()
             }
             Boton {
+                id: botonEliminar
+                visible: !pagina.soloLectura
+                text: "Eliminar"
+                focusPolicy: Qt.NoFocus
+                onClicked: confirmarBorrar.open()
+            }
+            Boton {
                 soloIcono: true
                 icono: "tercios"
                 text: pagina.tercios ? "Ocultar grilla de tercios" : "Mostrar grilla de tercios"
@@ -324,13 +355,84 @@ Page {
         }
     }
 
-    Shortcut { enabled: pagina.activa; sequence: "Left"; onActivated: pagina.pasar(-1) }
-    Shortcut { enabled: pagina.activa; sequence: "Right"; onActivated: pagina.pasar(1) }
+    Text {
+        id: avisoError
+        visible: false
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.top: parent.top
+        anchors.topMargin: Tema.px(84)
+        text: "No se pudo eliminar la captura"
+        color: Tema.alerta
+        font.family: Tema.rotulo
+        font.pixelSize: Tema.px(15)
+    }
+    Timer { id: esconderAviso; interval: 3000; onTriggered: avisoError.visible = false }
+
+    Popup {
+        id: confirmarBorrar
+        parent: Overlay.overlay
+        anchors.centerIn: parent
+        width: Math.min(Tema.px(520), parent.width - 48)
+        padding: Tema.px(26)
+        modal: true
+        onOpened: cancelarBorrar.forceActiveFocus()
+        onClosed: pagina.forceActiveFocus()
+        background: Rectangle {
+            color: Tema.estante
+            radius: Tema.px(4)
+            border.width: 1
+            border.color: Tema.linea
+        }
+        Overlay.modal: Rectangle { color: Qt.alpha(Tema.noche, 0.8) }
+
+        ColumnLayout {
+            width: confirmarBorrar.availableWidth
+            spacing: Tema.px(18)
+            Text {
+                text: "¿Eliminar esta captura?"
+                font.family: Tema.rotulo
+                font.pixelSize: Tema.px(22)
+                font.weight: Font.Bold
+                color: Tema.crema
+            }
+            Text {
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                lineHeight: 1.3
+                text: "El archivo se borra de la carpeta de la película y no se puede recuperar."
+                font.family: Tema.texto
+                font.pixelSize: Tema.px(15)
+                color: Tema.crema
+            }
+            RowLayout {
+                Layout.alignment: Qt.AlignRight
+                spacing: Tema.px(12)
+                Boton {
+                    id: cancelarBorrar
+                    text: "Cancelar"
+                    onClicked: confirmarBorrar.close()
+                }
+                Boton {
+                    principal: true
+                    text: "Eliminar"
+                    onClicked: { confirmarBorrar.close(); pagina.eliminarActual() }
+                }
+            }
+        }
+    }
+
+    Shortcut { enabled: pagina.activa && !confirmarBorrar.visible; sequence: "Left"; onActivated: pagina.pasar(-1) }
+    Shortcut { enabled: pagina.activa && !confirmarBorrar.visible; sequence: "Right"; onActivated: pagina.pasar(1) }
     Shortcut { enabled: pagina.activa; sequence: "F"; onActivated: { botonPantalla.alternar(); pagina.mostrarControles() } }
-    // Retroceso siempre vuelve y no hace antes lo que hace Esc, como cerrar el panel o salir de pantalla completa
-    Shortcut { enabled: pagina.activa; sequence: "Backspace"; onActivated: pagina.salir() }
     Shortcut {
-        enabled: pagina.activa
+        enabled: pagina.activa && !pagina.soloLectura && !confirmarBorrar.visible
+        sequence: StandardKey.Delete
+        onActivated: { pagina.mostrarControles(); confirmarBorrar.open() }
+    }
+    // Retroceso siempre vuelve y no hace antes lo que hace Esc, como cerrar el panel o salir de pantalla completa
+    Shortcut { enabled: pagina.activa && !confirmarBorrar.visible; sequence: "Backspace"; onActivated: pagina.salir() }
+    Shortcut {
+        enabled: pagina.activa && !confirmarBorrar.visible
         sequence: "Esc"
         onActivated: {
             if (botonPantalla.completa) {

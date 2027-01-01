@@ -26,7 +26,7 @@ Está pensada para un disco compartido (NTFS) que se monta tanto en Windows como
 - **Detalle** con sinopsis, año, género, país, dirección y elenco, y a qué hora termina si la empezás ahora. Reproducir, continuar, marcar como vista, abrir la carpeta o abrir con el reproductor del sistema.
 - **Personas**: un director o actor que está en otra película de la biblioteca se puede tocar y muestra todas sus películas.
 - **Reproductor propio** sobre QtMultimedia: seek, pista de audio, subtítulos externos (`.srt`/`.ass`/`.vtt`, UTF-8 o Windows-1252) y embebidos, pantalla completa y controles que se ocultan solos. Audio y subtítulos se eligen solos según el idioma preferido; el tamaño y el color de los subtítulos externos se recuerdan para todas las películas.
-- **Capturas**: la tecla `.` guarda el cuadro actual en `capturas/` dentro de la carpeta de la película, y el detalle las muestra en una grilla.
+- **Capturas**: la tecla `.` guarda el cuadro actual en `capturas/` dentro de la carpeta de la película, y el detalle las muestra en una grilla. Al abrir una, el visor permite eliminarla del disco, con confirmación.
 - **Progreso guardado** al pausar, salir y cerrar; retoma exactamente donde quedó.
 - **Editar datos**: traer los de IMDb buscando por título o pegando el ID o el link (corrige un match equivocado o completa una "no encontrada"), volver a traerlos, o cargarlos a mano.
 - **Pósters propios con rotación**: la app usa las imágenes de la carpeta y, cada 7 días, cambia al azar entre ellas. También se renuevan a mano desde el catálogo, o de a una con click derecho en el póster del detalle, que las recorre en orden.
@@ -130,6 +130,7 @@ Al abrir, la app suma sola las carpetas nuevas, sin internet. Las que no traen `
 | Reproductor | `F` o doble click | Pantalla completa |
 | Reproductor | `.` | Guardar una captura |
 | Reproductor | `Esc` | Salir de pantalla completa, o volver al detalle |
+| Visor de capturas | `Supr` | Eliminar la captura que se está viendo (pide confirmación) |
 
 ## Cómo funciona
 

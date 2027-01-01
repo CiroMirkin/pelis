@@ -117,7 +117,8 @@ Page {
 
     function abrirVisor(i) {
         const visor = pagina.StackView.view.push("Visor.qml",
-            { capturas: pagina.capturas, indice: i, peliculaId: pagina.peliculaId })
+            { capturas: pagina.capturas, indice: i, peliculaId: pagina.peliculaId,
+              soloLectura: pagina.p.soloLectura || false })
         visor.cerrado.connect(ultima => pagina.volverACaptura = ultima)
     }
 

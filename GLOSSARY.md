@@ -12,7 +12,7 @@
 
 **pelis.json**: copia portátil de los metadatos dentro de la carpeta de cada película. Se lee solo si la base no tiene datos; si no coincide, gana la base (ADR 0001).
 
-**Captura**: imagen PNG de un cuadro de la película, en resolución original y sin subtítulos, tomada con la tecla `.` en el reproductor. Se guarda en `capturas/` dentro de la carpeta de la película, con la posición como nombre (`01-23-45.png`).
+**Captura**: imagen PNG de un cuadro de la película, en resolución original y sin subtítulos, tomada con la tecla `.` en el reproductor. Se guarda en `capturas/` dentro de la carpeta de la película, con la posición como nombre (`01-23-45.png`). Se elimina desde el visor, que borra el archivo del disco tras confirmar; en un disco de solo lectura no se puede.
 
 **Visita**: reproducción que arranca pausada en una posición dada (por ejemplo, «Ir a» desde el visor de capturas). No cambia el progreso guardado ni marca la película vista, aunque llegue al final.
 
