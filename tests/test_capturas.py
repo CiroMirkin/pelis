@@ -103,6 +103,56 @@ def test_guardar_no_deja_temporales_y_listar_los_ignora(tmp_path):
     assert [r.name for r in capturas.listar(tmp_path)] == ["00-00-01.png"]
 
 
+def test_borrar_saca_la_captura(tmp_path):
+    _capturas(tmp_path, "00-00-01.png", "00-00-02.png")
+    assert capturas.borrar(tmp_path, "00-00-01.png") is True
+    assert [r.name for r in capturas.listar(tmp_path)] == ["00-00-02.png"]
+
+
+def test_borrar_una_que_no_esta_no_falla(tmp_path):
+    _capturas(tmp_path, "00-00-01.png")
+    assert capturas.borrar(tmp_path, "00-00-09.png") is False
+    assert [r.name for r in capturas.listar(tmp_path)] == ["00-00-01.png"]
+
+
+def test_borrar_nunca_sale_de_la_carpeta_de_capturas(tmp_path):
+    _capturas(tmp_path, "00-00-01.png")
+    (tmp_path / "pelicula.mkv").touch()
+    sub = tmp_path / "capturas" / "sub"
+    sub.mkdir()
+    (sub / "00-00-03.png").touch()
+    for nombre in ("../pelicula.mkv", "..", "", "sub/00-00-03.png", str(tmp_path / "pelicula.mkv"),
+                   str(tmp_path / "capturas" / "00-00-01.png")):
+        assert capturas.borrar(tmp_path, nombre) is False
+    assert (tmp_path / "pelicula.mkv").exists()
+    assert (sub / "00-00-03.png").exists()
+    assert (tmp_path / "capturas" / "00-00-01.png").exists()
+
+
+def test_borrar_un_symlink_saca_el_enlace_y_no_el_destino(tmp_path):
+    destino = tmp_path / "afuera.png"
+    destino.write_bytes(b"el original")
+    enlace = _capturas(tmp_path) / "00-00-01.png"
+    enlace.symlink_to(destino)
+    assert capturas.borrar(tmp_path, "00-00-01.png") is True
+    assert not enlace.is_symlink()
+    assert destino.read_bytes() == b"el original"
+
+
+def test_borrar_no_toca_una_carpeta_con_nombre_de_imagen(tmp_path):
+    carpeta = _capturas(tmp_path)
+    (carpeta / "dir.png").mkdir()
+    (carpeta / "dir.png" / "dentro.png").touch()
+    assert capturas.borrar(tmp_path, "dir.png") is False
+    assert (carpeta / "dir.png" / "dentro.png").exists()
+
+
+def test_borrar_solo_lo_que_listar_muestra(tmp_path):
+    carpeta = _capturas(tmp_path, "notas.txt")
+    assert capturas.borrar(tmp_path, "notas.txt") is False
+    assert (carpeta / "notas.txt").exists()
+
+
 def test_momento_sale_del_nombre(tmp_path):
     assert capturas.momento_ms(tmp_path / "01-23-45.png") == 5_025_000
 

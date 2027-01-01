@@ -64,6 +64,18 @@ def _mover_sin_pisar(origen, destino):
         os.rename(origen, destino)
 
 
+def borrar(carpeta_pelicula, nombre):
+    """Solo acepta el nombre suelto de una imagen que `listar` muestre, nunca un subdirectorio ni
+    nada fuera de `capturas/`: el nombre viene de la interfaz y el archivo no vuelve. Lanza OSError."""
+    if nombre != Path(nombre).name or nombre in ("", ".", ".."):
+        return False
+    ruta = Path(carpeta_pelicula) / "capturas" / nombre
+    if not (ruta.is_file() and ruta.suffix.lower() in EXTENSIONES):
+        return False
+    ruta.unlink()
+    return True
+
+
 def momento_ms(ruta):
     """Posición en ms que dice el nombre de la captura, o None si no es cronológica."""
     m = CRONOLOGICA.fullmatch(Path(ruta).stem)
