@@ -81,6 +81,15 @@ El catálogo, el Progreso y las Vistas son uno solo: lo que dejo por la mitad en
 46. Como dueño de la biblioteca, quiero que el catálogo y la reproducción anden en mi red sin internet, para mirar aunque se corte el servicio.
 47. Como dueño de la biblioteca, quiero que el Servidor arranque solo con la Raspberry, para no iniciarlo a mano.
 
+### Fuera de casa
+48. Como espectador, quiero mirar mis películas desde una red distinta a la de la Raspberry, para verlas de viaje o en otra casa.
+49. Como espectador, quiero que la app de PC se conecte sola esté donde esté, para no cambiar la dirección al salir de casa.
+50. Como espectador, quiero que la película guarde varios minutos por adelantado, para que una baja momentánea de internet no la corte.
+51. Como espectador, quiero que la app me diga si la conexión no alcanza para una película, para entender por qué se pausa.
+52. Como espectador, quiero abrir Pelis en la computadora o el televisor de un amigo sin instalar nada, para mirar una película cuando nos juntamos.
+53. Como dueño de la biblioteca, quiero dar un acceso de invitado que venza solo, para no dejar mi biblioteca abierta en un equipo ajeno.
+54. Como dueño de la biblioteca, quiero que un invitado pueda mirar pero no editar ni eliminar nada, para prestar el acceso tranquilo.
+
 ## Implementation Decisions
 
 ### Partes
@@ -138,7 +147,18 @@ El catálogo, el Progreso y las Vistas son uno solo: lo que dejo por la mitad en
 - El código vence a los 5 minutos, sirve una vez y tiene límite de intentos. Cada dispositivo recibe su propio token, que el Servidor guarda como hash.
 - Las URLs de video, subtítulos e imágenes llevan un permiso temporal, porque el elemento de video no manda encabezados propios.
 - Las claves de OMDb y TMDb nunca salen del Servidor.
-- El acceso desde afuera de la casa es por VPN. El Servidor no se expone a internet.
+- **Ver desde afuera de la casa es un requisito de la primera versión para los tres Clientes** (PC, televisor y navegador). Quien mira no instala una VPN ni otro programa. El caso principal es mirar en lo de un amigo.
+- El Servidor se publica en una dirección HTTPS propia. Cómo llega el tráfico se resuelve una vez en la Raspberry y no cambia a los Clientes:
+  1. **Conexión directa**, la preferida: dominio, certificado automático y un puerto abierto en el router. Pide que el proveedor de internet dé una IP pública.
+  2. **Servidor propio alquilado que reenvía el tráfico** (por ejemplo con Pangolin), si no hay IP pública. Todo el video pasa por él. Tailscale Funnel queda como alternativa: está en beta y su límite de velocidad no se puede cambiar.
+- Se descarta una conexión directa entre equipos dentro de Pelis (iroh): necesita código nativo, así que no cubre el navegador ni el televisor.
+- **Acceso de invitado**: un dispositivo vinculado genera un código o enlace, el equipo ajeno entra por el navegador y el acceso vence a las 24 horas o cuando el dueño lo quita. Solo permite ver el catálogo y mirar, y no cambia el Progreso ni las Vistas. Qué se guarda de cada amigo se define en la spec de perfiles.
+- En un equipo ajeno se usa el navegador, así que las películas que no admite necesitan su Copia compatible.
+- Cloudflare Tunnel queda descartado para el video: sus términos piden un servicio pago (como Stream) para servir video por su red si no se es cliente Enterprise, y pueden limitar o cortar el acceso.
+- Como queda expuesto a internet: todo pedido sin token se rechaza, salvo el estado mínimo y la vinculación; los intentos se limitan en total y por dirección; solo se publica el puerto de Pelis; y desde afuera nunca se usa HTTP sin cifrar.
+- El Cliente guarda la dirección local y la pública, y usa la que responda, con preferencia por la local. Antes de mandar su token comprueba que sea el mismo Servidor. La búsqueda automática solo funciona en la red de la casa.
+- Desde afuera se entrega el mismo archivo, sin bajar la calidad. El límite es la velocidad de subida de internet de la casa. El Cliente de PC adelanta varios minutos de video para absorber cortes.
+- El televisor también puede usar la dirección pública desde otra casa. Falta comprobar que su motor viejo acepte el certificado: se suma al prototipo 2.
 
 ### Televisor
 - Equipo de referencia: LG 32LM620BPSA, webOS 4. Su motor web es muy viejo, así que la interfaz se compila para esa versión y no puede depender de funciones modernas sin alternativa.
@@ -162,7 +182,7 @@ Lo primero, antes que cualquier otra cosa, es comprobar que la reproducción sea
 - **Segundo punto: el contrato del reproductor.** La interfaz se prueba en un navegador con un reproductor simulado: retomar, elegir pistas, errores, corte de red y manejo completo con flechas.
 - Los casos de los tests actuales en Python (sesión, escaneo, nombres, Metadatos, edición, subtítulos, idioma, catálogo, recomendación, discos y Capturas) son el antecedente. Se pasan sus reglas, no su estructura.
 - La migración se prueba con una base creada por la app actual: no cambian Progreso, Vistas, Metadatos ni pósters.
-- Seguridad: pedir sin token, con un token quitado, con un permiso vencido y con rutas que intentan salir de la biblioteca.
+- Seguridad: probar códigos hasta pasar el límite, pedir sin token, con un token quitado, con un permiso vencido y con rutas que intentan salir de la biblioteca.
 - La decodificación real se comprueba a mano, con videos cortos de cada formato y la biblioteca completa, en Linux, Windows, el televisor y un navegador. Se mira imagen, sonido, fluidez, salto y subtítulos. Un test sin pantalla no alcanza.
 
 ## Out of Scope
@@ -170,7 +190,7 @@ Lo primero, antes que cualquier otra cosa, es comprobar que la reproducción sea
 - Conversión de video en vivo.
 - Perfiles por persona, con su Progreso y sus Vistas: van a existir, en una spec aparte.
 - Cuentas con contraseña.
-- Exponer el Servidor a internet sin VPN.
+- Acceso público sin vincular el dispositivo.
 - Publicar en la tienda de LG, y apps para otros televisores, Android o iOS.
 - Descargar películas para verlas sin conexión con el Servidor.
 - Series, música y fotos.
@@ -190,4 +210,4 @@ Lo primero, antes que cualquier otra cosa, es comprobar que la reproducción sea
 - La arquitectura cliente-servidor y el reemplazo de Python merecen un ADR al terminar los prototipos.
 - El trabajo es grande: conviene dividirlo en issues por paso y no escribir los del Servidor hasta cerrar los prototipos.
 - **Fluidez medida en la PC el 2027-01-01** (Intel UHD 600, pantalla de 1366x768, libmpv de Linux, servida por HTTP desde la misma PC): Dune en 4K HDR perdía unos 80 cuadros cada 5 segundos con las opciones normales de mpv y casi ninguno con `profile=fast`. El Cliente de PC tiene que usar ese perfil en equipos modestos. HEVC y H.264 de 1080p no perdieron cuadros, y una muestra AV1 de 1080p y 10 bits de 5 segundos tampoco.
-- **Falta medir con la Raspberry real**: `prototipo/servir.py` corre en ella y `prototipo/medir.py` en la PC. Es la condición para seguir con el resto.
+- **Falta medir con la Raspberry real**: `prototipo/servir.py` corre en ella y `prototipo/medir.py` en la PC. Se mide en la red de la casa y también desde otra red. `servir.py` no pide contraseña, así que no se publica en internet: para esa medición hace falta un acceso protegido. Es la condición para seguir con el resto.
